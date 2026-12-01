@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { put } from '@vercel/blob';
-import { isSessionValid } from './_lib/adminAuth.js';
-import { updateVideoSlot } from './_lib/videoStore.js';
+import { isSessionValid, isSameOrigin } from './_lib/adminAuth.js';
+import { updateDraftMedia } from './_lib/videoStore.js';
 import { ensureResHelpers } from './_lib/resPolyfill.js';
 
 export const config = {
@@ -17,6 +17,44 @@ const MAX_THUMBNAIL_SIZE = 15 * 1024 * 1024; // 15MB cap
 const ALLOWED_VIDEO_EXT = ['.mp4', '.webm', '.mov'];
 const ALLOWED_IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.webp'];
 
+const ALLOWED_SLOTS = new Set([
+  'portfolio-video-1',
+  'portfolio-video-2',
+  'portfolio-video-3',
+  'portfolio-video-4',
+  'portfolio-video-5',
+  'portfolio-video-6',
+]);
+
+function matchesMagicBytes(buf, targetType, ext) {
+  if (!buf || buf.length < 12) return false;
+
+  if (targetType === 'thumbnail') {
+    if (ext === '.jpg' || ext === '.jpeg') {
+      return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    }
+    if (ext === '.png') {
+      return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+    }
+    if (ext === '.webp') {
+      return (
+        buf.toString('ascii', 0, 4) === 'RIFF' &&
+        buf.toString('ascii', 8, 12) === 'WEBP'
+      );
+    }
+    return false;
+  }
+
+  // Video magic bytes
+  if (ext === '.mp4' || ext === '.mov') {
+    return buf.toString('ascii', 4, 8) === 'ftyp';
+  }
+  if (ext === '.webm') {
+    return buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
+  }
+  return false;
+}
+
 export default async function handler(req, res) {
   ensureResHelpers(res);
 
@@ -24,38 +62,43 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // 1. Server-Side Session Verification
+  if (!isSameOrigin(req)) {
+    return res.status(403).json({ error: 'Forbidden: origin mismatch.' });
+  }
+
   if (!isSessionValid(req)) {
     return res.status(401).json({ error: 'Unauthorized. Session expired or invalid.' });
   }
 
   try {
     const slotKey = req.headers['x-slot-key'] || req.query?.slotKey;
-    const targetType = req.headers['x-target-type'] || req.query?.targetType || 'video'; // 'video' or 'thumbnail'
-    const filenameHeader = req.headers['x-filename'] || (targetType === 'thumbnail' ? 'cover.jpg' : 'video.mp4');
-    
-    if (!slotKey) {
-      return res.status(400).json({ error: 'Missing required slotKey.' });
+    const targetType = req.headers['x-target-type'] || req.query?.targetType || 'video';
+    const filenameHeader =
+      req.headers['x-filename'] || (targetType === 'thumbnail' ? 'cover.jpg' : 'video.mp4');
+
+    if (!slotKey || !ALLOWED_SLOTS.has(slotKey)) {
+      return res.status(400).json({ error: 'Invalid or missing slotKey.' });
     }
 
-    const ext = path.extname(filenameHeader).toLowerCase();
+    if (targetType !== 'video' && targetType !== 'thumbnail') {
+      return res.status(400).json({ error: 'Invalid targetType.' });
+    }
+
+    const ext = path.extname(String(filenameHeader)).toLowerCase();
 
     if (targetType === 'thumbnail') {
       if (!ALLOWED_IMAGE_EXT.includes(ext)) {
         return res.status(400).json({
-          error: `Invalid thumbnail image format (${ext || 'unknown'}). Only .jpg, .jpeg, .png, and .webp images are accepted.`
+          error: 'Invalid thumbnail image format. Only .jpg, .jpeg, .png, and .webp are accepted.',
         });
       }
-    } else {
-      if (!ALLOWED_VIDEO_EXT.includes(ext)) {
-        return res.status(400).json({
-          error: `Invalid video format (${ext || 'unknown'}). Only .mp4, .webm, and .mov video files are accepted.`
-        });
-      }
+    } else if (!ALLOWED_VIDEO_EXT.includes(ext)) {
+      return res.status(400).json({
+        error: 'Invalid video format. Only .mp4, .webm, and .mov are accepted.',
+      });
     }
 
     const maxSizeCap = targetType === 'thumbnail' ? MAX_THUMBNAIL_SIZE : MAX_VIDEO_SIZE;
-
     let fileBuffer;
 
     if (Buffer.isBuffer(req.body)) {
@@ -70,7 +113,7 @@ export default async function handler(req, res) {
         totalSize += chunk.length;
         if (totalSize > maxSizeCap) {
           return res.status(400).json({
-            error: `File size exceeds limit (${(maxSizeCap / (1024 * 1024)).toFixed(0)}MB cap).`
+            error: `File size exceeds limit (${(maxSizeCap / (1024 * 1024)).toFixed(0)}MB cap).`,
           });
         }
         chunks.push(chunk);
@@ -83,21 +126,24 @@ export default async function handler(req, res) {
     }
 
     if (fileBuffer.length > maxSizeCap) {
+      return res.status(400).json({ error: 'File size exceeds limit.' });
+    }
+
+    if (!matchesMagicBytes(fileBuffer, targetType, ext)) {
       return res.status(400).json({
-        error: `File size (${(fileBuffer.length / (1024 * 1024)).toFixed(1)}MB) exceeds limit (${(maxSizeCap / (1024 * 1024)).toFixed(0)}MB cap).`
+        error: 'File contents do not match the declared media format.',
       });
     }
 
     let publicUrl = '';
     const filePrefix = targetType === 'thumbnail' ? `${slotKey}-thumb` : `${slotKey}-video`;
 
-    // 2. Storage Strategy: Vercel Blob vs Local Project Public Directory vs Temp
     if (process.env.BLOB_READ_WRITE_TOKEN) {
       const blobFilename = `${filePrefix}${ext}`;
       const blob = await put(blobFilename, fileBuffer, {
         access: 'public',
         addRandomSuffix: false,
-        token: process.env.BLOB_READ_WRITE_TOKEN
+        token: process.env.BLOB_READ_WRITE_TOKEN,
       });
       publicUrl = blob.url;
     } else {
@@ -109,7 +155,7 @@ export default async function handler(req, res) {
         if (!fs.existsSync(localDir)) {
           fs.mkdirSync(localDir, { recursive: true });
         }
-      } catch (e) {
+      } catch {
         targetDir = tmpDir;
         if (!fs.existsSync(tmpDir)) {
           fs.mkdirSync(tmpDir, { recursive: true });
@@ -122,20 +168,16 @@ export default async function handler(req, res) {
       publicUrl = `/uploads/${localFilename}?t=${Date.now()}`;
     }
 
-    // 3. Update Manifest Store & Persist Metadata
-    const updatedSlot = updateVideoSlot(slotKey, publicUrl, targetType, fileBuffer.length);
+    const updatedSlot = updateDraftMedia(slotKey, publicUrl, targetType);
 
     return res.status(200).json({
       success: true,
-      message: `${targetType === 'thumbnail' ? 'Thumbnail cover image' : 'Video file'} updated successfully.`,
+      message: `${targetType === 'thumbnail' ? 'Thumbnail cover image' : 'Video file'} saved to working draft.`,
       targetType,
-      slot: updatedSlot
+      slot: updatedSlot,
     });
-
   } catch (err) {
     console.error('Error during upload:', err);
-    return res.status(500).json({
-      error: `Server error during upload: ${err.message || 'Unknown error.'}`
-    });
+    return res.status(500).json({ error: 'Internal server error.' });
   }
 }

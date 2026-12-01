@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+
+Sitemap: https://digitaldreamcreation.vercel.app/sitemap.xml

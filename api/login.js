@@ -1,4 +1,13 @@
-import { getAdminPassword, setSessionCookie, checkRateLimit, recordFailedAttempt, resetFailedAttempts } from './_lib/adminAuth.js';
+import {
+  isAuthConfigured,
+  verifyAdminPassword,
+  setSessionCookie,
+  checkRateLimit,
+  recordFailedAttempt,
+  resetFailedAttempts,
+  isSameOrigin,
+  getClientIp,
+} from './_lib/adminAuth.js';
 import { ensureResHelpers } from './_lib/resPolyfill.js';
 
 export default async function handler(req, res) {
@@ -8,23 +17,29 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+  if (!isSameOrigin(req)) {
+    return res.status(403).json({ error: 'Forbidden: origin mismatch.' });
+  }
 
+  if (!isAuthConfigured()) {
+    return res.status(503).json({ error: 'Admin authentication is not configured on the server.' });
+  }
+
+  const clientIp = getClientIp(req);
   const rateCheck = checkRateLimit(clientIp);
   if (!rateCheck.allowed) {
     return res.status(429).json({
-      error: `Too many failed login attempts. Please wait ${rateCheck.remainingSeconds} seconds before trying again.`
+      error: `Too many failed login attempts. Please wait ${rateCheck.remainingSeconds} seconds before trying again.`,
     });
   }
 
   const { password } = req.body || {};
-  const expectedPassword = getAdminPassword();
 
-  if (!password || password !== expectedPassword) {
+  if (!verifyAdminPassword(password)) {
     const record = recordFailedAttempt(clientIp);
     if (record.count >= 5) {
       return res.status(429).json({
-        error: 'Too many failed login attempts. Account locked out for 5 minutes.'
+        error: 'Too many failed login attempts. Account locked out for 15 minutes.',
       });
     }
     return res.status(401).json({ error: 'Incorrect password' });
