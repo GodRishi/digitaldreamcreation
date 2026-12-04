@@ -9,10 +9,11 @@ const INITIAL_VIDEO_SLOTS = [
     location: 'Kolkata',
     duration: '04:20',
     year: '2024',
-    tagline: 'A traditional Bengali wedding trailer edited around ritual rhythm, rich colour, and intimate family emotion.',
+    tagline:
+      'A traditional Bengali wedding trailer edited around ritual rhythm, rich colour, and intimate family emotion.',
     videoUrl: 'https://drive.google.com/file/d/17GuSQBBX8CdghFW-i7DSy_Zjmu5qdKVa/preview',
     thumbnailUrl: '/assets/images/rumela-wedding-trailer.jpg',
-    lastUpdated: 'Initial Release'
+    lastUpdated: 'Initial Release',
   },
   {
     slotKey: 'portfolio-video-2',
@@ -21,60 +22,74 @@ const INITIAL_VIDEO_SLOTS = [
     location: 'Kolkata',
     duration: '02:50',
     year: '2024',
-    tagline: 'An intimate engagement trailer shaped with warm filmic colour balance, clean pacing, and lyrical cut transitions.',
+    tagline:
+      'An intimate engagement trailer shaped with warm filmic colour balance, clean pacing, and lyrical cut transitions.',
     videoUrl: 'https://drive.google.com/file/d/1Ha3hgYidUjmvvgz0Oeqj3dbxtiuMFW1S/preview',
     thumbnailUrl: '/assets/images/anuraj-engagement-trailer.jpg',
-    lastUpdated: 'Initial Release'
+    lastUpdated: 'Initial Release',
   },
   {
     slotKey: 'portfolio-video-3',
     title: 'Rohan & Shreya',
     category: 'Engagements',
     location: 'Princep Ghat & Hooghly River, Kolkata',
-    duration: '2:50 Min',
+    duration: '02:50',
     year: '2024',
     tagline: 'Vintage colonial romance framed along Kolkata’s iconic riverfront architecture.',
     videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=80',
-    lastUpdated: 'Initial Release'
+    thumbnailUrl:
+      'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=80',
+    lastUpdated: 'Initial Release',
   },
   {
     slotKey: 'portfolio-video-4',
     title: 'Dev & Pooja',
     category: 'Weddings',
     location: 'ITC Sonar, Kolkata',
-    duration: '6:10 Min',
+    duration: '06:10',
     year: '2023',
     tagline: 'Grand royal wedding featuring bespoke orchestral scoring and rich filmic color grading.',
     videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=80',
-    lastUpdated: 'Initial Release'
+    thumbnailUrl:
+      'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=80',
+    lastUpdated: 'Initial Release',
   },
   {
     slotKey: 'portfolio-video-5',
     title: 'Karan & Riya',
     category: 'Engagements',
     location: 'Eco Park Glass House, New Town',
-    duration: '3:05 Min',
+    duration: '03:05',
     year: '2023',
     tagline: 'Modern minimalist love story bathed in golden hour reflections and quiet dialogue.',
     videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1200&q=80',
-    lastUpdated: 'Initial Release'
+    thumbnailUrl:
+      'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1200&q=80',
+    lastUpdated: 'Initial Release',
   },
   {
     slotKey: 'portfolio-video-6',
     title: 'Siddharth & Priya',
     category: 'Weddings',
     location: 'The Oberoi Grand, Kolkata',
-    duration: '4:45 Min',
+    duration: '04:45',
     year: '2023',
-    tagline: 'Timeless luxury meets vibrant modern festivities under grand courtyard crystal chandeliers.',
+    tagline:
+      'Timeless luxury meets vibrant modern festivities under grand courtyard crystal chandeliers.',
     videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=1200&q=80',
-    lastUpdated: 'Initial Release'
-  }
+    thumbnailUrl:
+      'https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=1200&q=80',
+    lastUpdated: 'Initial Release',
+  },
 ];
+
+const INITIAL_TRANSFORMATION = {
+  rawImageUrl: '/assets/frames/frame-072.webp',
+  gradedImageUrl: '/assets/frames/frame-072.webp',
+  rawLabel: 'RAW LOG ORIGINAL',
+  gradedLabel: 'FINAL FILMIC GRADE',
+  caption: '24.00 FPS · 10-BIT 4:2:2',
+};
 
 let storeState = null;
 
@@ -86,7 +101,6 @@ function initStore() {
 
   let loadedData = null;
 
-  // Try reading from /tmp
   try {
     if (fs.existsSync(TMP_MANIFEST)) {
       const data = fs.readFileSync(TMP_MANIFEST, 'utf8');
@@ -94,7 +108,6 @@ function initStore() {
     }
   } catch (e) {}
 
-  // Try reading from local public/uploads/manifest.json
   if (!loadedData) {
     try {
       if (fs.existsSync(LOCAL_MANIFEST)) {
@@ -106,15 +119,21 @@ function initStore() {
 
   if (loadedData) {
     if (Array.isArray(loadedData)) {
-      // Migrate legacy array to new draft/published structure
       storeState = {
         draft: loadedData,
         published: loadedData,
+        draftTransformation: { ...INITIAL_TRANSFORMATION },
+        publishedTransformation: { ...INITIAL_TRANSFORMATION },
         publishedAt: new Date().toISOString(),
-        hasUnpublishedChanges: false
+        hasUnpublishedChanges: false,
       };
     } else if (loadedData.draft && loadedData.published) {
-      storeState = loadedData;
+      storeState = {
+        ...loadedData,
+        draftTransformation: loadedData.draftTransformation || { ...INITIAL_TRANSFORMATION },
+        publishedTransformation:
+          loadedData.publishedTransformation || { ...INITIAL_TRANSFORMATION },
+      };
     }
   }
 
@@ -122,8 +141,10 @@ function initStore() {
     storeState = {
       draft: JSON.parse(JSON.stringify(INITIAL_VIDEO_SLOTS)),
       published: JSON.parse(JSON.stringify(INITIAL_VIDEO_SLOTS)),
+      draftTransformation: { ...INITIAL_TRANSFORMATION },
+      publishedTransformation: { ...INITIAL_TRANSFORMATION },
       publishedAt: new Date().toISOString(),
-      hasUnpublishedChanges: false
+      hasUnpublishedChanges: false,
     };
   }
 
@@ -146,6 +167,16 @@ function persistStore() {
   }
 }
 
+function formatNow() {
+  return new Date().toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export function getVideoSlots(mode = 'public') {
   const store = initStore();
 
@@ -153,26 +184,70 @@ export function getVideoSlots(mode = 'public') {
     return {
       draftSlots: store.draft,
       publishedSlots: store.published,
+      draftTransformation: store.draftTransformation,
+      publishedTransformation: store.publishedTransformation,
       hasUnpublishedChanges: store.hasUnpublishedChanges,
-      publishedAt: store.publishedAt
+      publishedAt: store.publishedAt,
     };
   }
 
-  // Public mode: returns published slots ONLY
-  return store.published;
+  return {
+    slots: store.published,
+    transformation: store.publishedTransformation,
+  };
+}
+
+export function addDraftSlot(fields = {}) {
+  const store = initStore();
+
+  let maxNum = 0;
+  for (const s of store.draft) {
+    const match = String(s.slotKey).match(/^portfolio-video-(\d+)$/);
+    if (match) {
+      maxNum = Math.max(maxNum, Number(match[1]));
+    }
+  }
+
+  const nextSlotKey = `portfolio-video-${maxNum + 1}`;
+  const newSlot = {
+    slotKey: nextSlotKey,
+    title: fields.title || `New Film #${maxNum + 1}`,
+    category: fields.category || 'Weddings',
+    location: fields.location || 'Kolkata',
+    duration: fields.duration || '04:00',
+    year: fields.year || String(new Date().getFullYear()),
+    tagline: fields.tagline || 'Cinematic wedding film edited and graded by Digital Dream Creation.',
+    videoUrl: fields.videoUrl || '',
+    thumbnailUrl:
+      fields.thumbnailUrl ||
+      'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
+    lastUpdated: formatNow(),
+  };
+
+  store.draft.push(newSlot);
+  store.hasUnpublishedChanges = true;
+  persistStore();
+  return newSlot;
 }
 
 export function updateDraftMedia(slotKey, newUrl, targetType = 'video') {
   const store = initStore();
-  const index = store.draft.findIndex(s => s.slotKey === slotKey);
 
-  const nowStr = new Date().toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  if (slotKey === 'transformation-raw') {
+    store.draftTransformation.rawImageUrl = newUrl;
+    store.hasUnpublishedChanges = true;
+    persistStore();
+    return store.draftTransformation;
+  }
+
+  if (slotKey === 'transformation-graded') {
+    store.draftTransformation.gradedImageUrl = newUrl;
+    store.hasUnpublishedChanges = true;
+    persistStore();
+    return store.draftTransformation;
+  }
+
+  const index = store.draft.findIndex((s) => s.slotKey === slotKey);
 
   if (index !== -1) {
     if (targetType === 'thumbnail') {
@@ -180,7 +255,7 @@ export function updateDraftMedia(slotKey, newUrl, targetType = 'video') {
     } else {
       store.draft[index].videoUrl = newUrl;
     }
-    store.draft[index].lastUpdated = nowStr;
+    store.draft[index].lastUpdated = formatNow();
   }
 
   store.hasUnpublishedChanges = true;
@@ -190,15 +265,7 @@ export function updateDraftMedia(slotKey, newUrl, targetType = 'video') {
 
 export function updateDraftText(slotKey, textFields) {
   const store = initStore();
-  const index = store.draft.findIndex(s => s.slotKey === slotKey);
-
-  const nowStr = new Date().toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  const index = store.draft.findIndex((s) => s.slotKey === slotKey);
 
   if (index !== -1) {
     const current = store.draft[index];
@@ -211,8 +278,9 @@ export function updateDraftText(slotKey, textFields) {
       year: textFields.year !== undefined ? textFields.year : current.year,
       tagline: textFields.tagline !== undefined ? textFields.tagline : current.tagline,
       videoUrl: textFields.videoUrl !== undefined ? textFields.videoUrl : current.videoUrl,
-      thumbnailUrl: textFields.thumbnailUrl !== undefined ? textFields.thumbnailUrl : current.thumbnailUrl,
-      lastUpdated: nowStr
+      thumbnailUrl:
+        textFields.thumbnailUrl !== undefined ? textFields.thumbnailUrl : current.thumbnailUrl,
+      lastUpdated: formatNow(),
     };
   }
 
@@ -221,9 +289,26 @@ export function updateDraftText(slotKey, textFields) {
   return store.draft[index];
 }
 
+export function updateDraftTransformation(fields) {
+  const store = initStore();
+  const current = store.draftTransformation || { ...INITIAL_TRANSFORMATION };
+  store.draftTransformation = {
+    rawImageUrl: fields.rawImageUrl !== undefined ? fields.rawImageUrl : current.rawImageUrl,
+    gradedImageUrl:
+      fields.gradedImageUrl !== undefined ? fields.gradedImageUrl : current.gradedImageUrl,
+    rawLabel: fields.rawLabel !== undefined ? fields.rawLabel : current.rawLabel,
+    gradedLabel: fields.gradedLabel !== undefined ? fields.gradedLabel : current.gradedLabel,
+    caption: fields.caption !== undefined ? fields.caption : current.caption,
+  };
+  store.hasUnpublishedChanges = true;
+  persistStore();
+  return store.draftTransformation;
+}
+
 export function publishDraftToLive() {
   const store = initStore();
   store.published = JSON.parse(JSON.stringify(store.draft));
+  store.publishedTransformation = JSON.parse(JSON.stringify(store.draftTransformation));
   store.publishedAt = new Date().toISOString();
   store.hasUnpublishedChanges = false;
   persistStore();
@@ -231,6 +316,7 @@ export function publishDraftToLive() {
   return {
     success: true,
     publishedSlots: store.published,
-    publishedAt: store.publishedAt
+    publishedTransformation: store.publishedTransformation,
+    publishedAt: store.publishedAt,
   };
 }

@@ -17,14 +17,7 @@ const MAX_THUMBNAIL_SIZE = 15 * 1024 * 1024; // 15MB cap
 const ALLOWED_VIDEO_EXT = ['.mp4', '.webm', '.mov'];
 const ALLOWED_IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.webp'];
 
-const ALLOWED_SLOTS = new Set([
-  'portfolio-video-1',
-  'portfolio-video-2',
-  'portfolio-video-3',
-  'portfolio-video-4',
-  'portfolio-video-5',
-  'portfolio-video-6',
-]);
+const SLOT_KEY_REGEX = /^(portfolio-video-[1-9]\d*|transformation-(raw|graded))$/;
 
 function matchesMagicBytes(buf, targetType, ext) {
   if (!buf || buf.length < 12) return false;
@@ -76,7 +69,7 @@ export default async function handler(req, res) {
     const filenameHeader =
       req.headers['x-filename'] || (targetType === 'thumbnail' ? 'cover.jpg' : 'video.mp4');
 
-    if (!slotKey || !ALLOWED_SLOTS.has(slotKey)) {
+    if (!slotKey || !SLOT_KEY_REGEX.test(String(slotKey))) {
       return res.status(400).json({ error: 'Invalid or missing slotKey.' });
     }
 

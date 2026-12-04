@@ -3,6 +3,7 @@ import { Menu, X, ArrowUpRight } from 'lucide-react';
 
 const NAV_LINKS = [
   { label: 'Work', href: '#work' },
+  { label: 'Albums', href: '#albums' },
   { label: 'Services', href: '#services' },
   { label: 'Transformation', href: '#transformation' },
   { label: 'Process', href: '#process' },

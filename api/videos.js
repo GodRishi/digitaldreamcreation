@@ -19,6 +19,6 @@ export default async function handler(req, res) {
     return res.status(200).json(adminData);
   }
 
-  const publicSlots = getVideoSlots('public');
-  return res.status(200).json({ slots: publicSlots });
+  const publicData = getVideoSlots('public');
+  return res.status(200).json(publicData);
 }

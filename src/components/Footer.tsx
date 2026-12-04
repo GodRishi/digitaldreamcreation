@@ -28,6 +28,9 @@ export default function Footer() {
           <a href="#work" className="hover:text-[#F4F0E8] transition-colors">
             Work
           </a>
+          <a href="#albums" className="hover:text-[#F4F0E8] transition-colors">
+            Albums
+          </a>
           <a href="#services" className="hover:text-[#F4F0E8] transition-colors">
             Services
           </a>

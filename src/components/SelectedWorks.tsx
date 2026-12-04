@@ -28,26 +28,36 @@ export default function SelectedWorks() {
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
+    // Preload all thumbnails immediately so category switches are instant
+    films.forEach((film) => {
+      if (film.thumbnail) {
+        const img = new Image();
+        img.src = film.thumbnail;
+      }
+    });
+  }, [films]);
+
+  useEffect(() => {
     const fetchPublishedVideos = async () => {
       try {
         const res = await fetch('/api/videos');
         if (!res.ok) return;
         const data = await res.json();
         if (data.slots && data.slots.length > 0) {
-          setFilms((prev) =>
-            prev.map((film) => {
-              const slot = data.slots.find((s: any) => s.slotKey === film.slotKey);
-              if (!slot) return film;
+          setFilms(
+            data.slots.map((slot: any, idx: number) => {
+              const fallback = INITIAL_FILMS.find((f) => f.slotKey === slot.slotKey);
               return {
-                ...film,
-                title: slot.title || film.title,
-                category: slot.category || film.category,
-                location: slot.location || film.location,
-                duration: slot.duration || film.duration,
-                year: slot.year || film.year,
-                tagline: slot.tagline || film.tagline,
-                videoUrl: slot.videoUrl || film.videoUrl,
-                thumbnail: slot.thumbnailUrl || film.thumbnail,
+                id: fallback?.id ?? idx + 1,
+                slotKey: slot.slotKey,
+                title: slot.title || fallback?.title || 'Untitled Film',
+                category: slot.category || fallback?.category || 'Weddings',
+                location: slot.location || fallback?.location || 'Kolkata',
+                duration: slot.duration || fallback?.duration || '04:00',
+                year: slot.year || fallback?.year || '2024',
+                tagline: slot.tagline || fallback?.tagline || '',
+                videoUrl: slot.videoUrl || fallback?.videoUrl || '',
+                thumbnail: slot.thumbnailUrl || fallback?.thumbnail || '',
               };
             })
           );
@@ -168,8 +178,10 @@ export default function SelectedWorks() {
                     className="w-full h-full block cursor-pointer text-left"
                   >
                     <img
+                      key={featuredFilm.id}
                       src={featuredFilm.thumbnail}
                       alt={`${featuredFilm.title} — ${featuredFilm.category} film still`}
+                      decoding="async"
                       className="w-full h-full object-cover media-frame-zoom"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/80 via-transparent to-transparent" />
@@ -252,9 +264,10 @@ export default function SelectedWorks() {
                         className="relative aspect-[16/10] w-full overflow-hidden bg-[#0A0A0B] cursor-pointer block text-left"
                       >
                         <img
+                          key={film.id}
                           src={film.thumbnail}
                           alt={`${film.title} — ${film.category} film still`}
-                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover media-frame-zoom"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/85 via-transparent to-transparent" />

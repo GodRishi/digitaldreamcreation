@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import StudioIntroduction from './components/StudioIntroduction';
 import SelectedWorks from './components/SelectedWorks';
+import AlbumDesignsSection from './components/AlbumDesignsSection';
 import ServicesSection from './components/ServicesSection';
 import TransformationSection from './components/TransformationSection';
 import ProcessSection from './components/ProcessSection';
@@ -58,6 +59,7 @@ export default function App() {
         <HeroSection />
         <StudioIntroduction />
         <SelectedWorks />
+        <AlbumDesignsSection />
         <ServicesSection />
         <TransformationSection />
         <ProcessSection />

@@ -98,15 +98,23 @@ export default function ContactSection() {
 
               <div className="flex items-start gap-4">
                 <Phone className="w-5 h-5 text-[#D9B36C] shrink-0 mt-0.5" strokeWidth={1.5} />
-                <div>
-                  <p className="font-mono-code text-xs uppercase tracking-[0.1em] text-[#898782]">
-                    Phone / WhatsApp
+                <div className="space-y-1.5">
+                  <p className="font-mono-code text-xs text-[#898782]">
+                    Phone &amp; WhatsApp
                   </p>
                   <a
-                    href="tel:+919830012345"
-                    className="text-sm text-[#F4F0E8] hover:text-[#D9B36C] transition-colors mt-1 block"
+                    href="tel:+916291645907"
+                    className="text-sm text-[#F4F0E8] hover:text-[#D9B36C] transition-colors block"
                   >
-                    {STUDIO_INFO.phone}
+                    Phone: {STUDIO_INFO.phone}
+                  </a>
+                  <a
+                    href="https://wa.me/919339316872"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-[#F4F0E8] hover:text-[#D9B36C] transition-colors block"
+                  >
+                    WhatsApp: {STUDIO_INFO.whatsapp}
                   </a>
                 </div>
               </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, LogOut, Film, CheckCircle2, AlertCircle, RefreshCw, Clock, Sparkles, Image as ImageIcon, Globe, Save, Edit3, Link as LinkIcon } from 'lucide-react';
+import { Upload, LogOut, Film, CheckCircle2, AlertCircle, RefreshCw, Clock, Sparkles, Image as ImageIcon, Globe, Save, Edit3, Link as LinkIcon, Plus, SlidersHorizontal } from 'lucide-react';
 
 const FALLBACK_DEFAULT_SLOTS = [
   { slotKey: 'portfolio-video-1', title: 'Aarav & Ananya', category: 'Weddings', location: 'Royal Bengal Palace, Kolkata', duration: '4:20 Min', year: '2024', tagline: 'A royal traditional Bengali celebration brimming with rich color, emotion, and sacred heritage.', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1', thumbnailUrl: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=80' },
@@ -48,6 +48,15 @@ export default function AdminDashboard({ onLogout }) {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [toast, setToast] = useState(null);
   const [savingTextSlot, setSavingTextSlot] = useState(null);
+  const [addingVideo, setAddingVideo] = useState(false);
+  const [savingTransformation, setSavingTransformation] = useState(false);
+  const [transformation, setTransformation] = useState({
+    rawImageUrl: '/assets/frames/frame-072.webp',
+    gradedImageUrl: '/assets/frames/frame-072.webp',
+    rawLabel: 'RAW LOG ORIGINAL',
+    gradedLabel: 'FINAL FILMIC GRADE',
+    caption: '24.00 FPS · 10-BIT 4:2:2',
+  });
 
   // Fetch draft & published status
   const fetchAdminData = async () => {
@@ -69,6 +78,9 @@ export default function AdminDashboard({ onLogout }) {
         }
 
         setDraftSlots(slots);
+        if (data.draftTransformation) {
+          setTransformation(data.draftTransformation);
+        }
         setHasUnpublishedChanges(!!data.hasUnpublishedChanges);
         setPublishedAt(data.publishedAt || null);
       } else {
@@ -96,6 +108,57 @@ export default function AdminDashboard({ onLogout }) {
       await fetch('/api/logout', { method: 'POST' });
     } catch (err) {}
     onLogout();
+  };
+
+  // Add a new portfolio video slot
+  const handleAddVideoSlot = async () => {
+    setAddingVideo(true);
+    try {
+      const res = await fetch('/api/save-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'add' }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.slot) {
+        setDraftSlots((prev) => [...prev, data.slot]);
+        setHasUnpublishedChanges(true);
+        showToast('success', `Added ${data.slot.slotKey} to working draft! Edit details and click "Publish To Main Website".`);
+      } else {
+        showToast('error', data.error || 'Failed to add new video slot.');
+      }
+    } catch (err) {
+      showToast('error', 'Network error while adding video slot.');
+    } finally {
+      setAddingVideo(false);
+    }
+  };
+
+  // Save Before & After Transformation section
+  const handleSaveTransformation = async () => {
+    setSavingTransformation(true);
+    try {
+      const res = await fetch('/api/save-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update-transformation',
+          ...transformation,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.transformation) setTransformation(data.transformation);
+        setHasUnpublishedChanges(true);
+        showToast('success', 'Before & After section saved to working draft!');
+      } else {
+        showToast('error', data.error || 'Failed to save Before & After section.');
+      }
+    } catch (err) {
+      showToast('error', 'Network error while saving Before & After section.');
+    } finally {
+      setSavingTransformation(false);
+    }
   };
 
   // Text field change handler
@@ -367,15 +430,27 @@ export default function AdminDashboard({ onLogout }) {
           </div>
         )}
 
-        {/* Instruction Note */}
-        <div className="mb-10 p-5 rounded-2xl apple-glass border border-[#D9B36C]/30 text-xs text-[#86868B] flex items-start gap-3">
-          <Film className="w-5 h-5 text-[#D9B36C] shrink-0 mt-0.5" />
-          <div>
-            <p className="text-[#F5F5F7] font-medium mb-0.5">Video File Upload & Direct Link Modes</p>
-            <p className="leading-relaxed">
-              For showcase videos, you can either upload a video file (.mp4, .webm, .mov) or paste a direct YouTube / video URL link. Click <span className="text-[#D9B36C] font-semibold">"Publish To Main Website"</span> when ready to update the live public site.
-            </p>
+        {/* Instruction Note + Add Video Button */}
+        <div className="mb-10 p-5 rounded-2xl bg-[#111113] border border-[#D9B36C]/30 text-xs text-[#86868B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Film className="w-5 h-5 text-[#D9B36C] shrink-0 mt-0.5" />
+            <div>
+              <p className="text-[#F5F5F7] font-medium mb-0.5">Video File Upload &amp; Direct Link Modes</p>
+              <p className="leading-relaxed">
+                Upload a video file (.mp4, .webm, .mov), paste a YouTube / Google Drive link, or click <span className="text-[#D9B36C] font-semibold">+ Add Video</span> to expand the showcase. Click <span className="text-[#D9B36C] font-semibold">&quot;Publish To Main Website&quot;</span> when ready.
+              </p>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={handleAddVideoSlot}
+            disabled={addingVideo}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#D9B36C] hover:bg-[#E4C382] text-[#000000] text-xs font-semibold uppercase tracking-wider cursor-pointer shrink-0 disabled:opacity-50"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{addingVideo ? 'Adding...' : 'Add Video'}</span>
+          </button>
         </div>
 
         {/* Video Slots List */}
@@ -684,6 +759,162 @@ export default function AdminDashboard({ onLogout }) {
                 </div>
               );
             })}
+
+            {/* Add More Video Card (+ Icon) */}
+            <button
+              type="button"
+              onClick={handleAddVideoSlot}
+              disabled={addingVideo}
+              className="w-full py-10 rounded-3xl border-2 border-dashed border-[#2C2C2E] hover:border-[#D9B36C] bg-[#111113]/50 hover:bg-[#111113] transition-colors flex flex-col items-center justify-center gap-3 text-[#86868B] hover:text-[#D9B36C] cursor-pointer disabled:opacity-50"
+            >
+              <span className="w-12 h-12 rounded-full border border-[#D9B36C]/50 bg-[#000000] flex items-center justify-center text-[#D9B36C]">
+                <Plus className="w-6 h-6" />
+              </span>
+              <span className="text-sm font-serif text-[#F5F5F7]">
+                {addingVideo ? 'Adding New Video Slot...' : 'Add Another Video to Showcase'}
+              </span>
+              <span className="text-xs text-[#86868B]">
+                Creates a new portfolio slot ready for Google Drive, YouTube, or file upload
+              </span>
+            </button>
+
+            {/* Before & After Colour Grade Showcase Editor */}
+            <div className="rounded-3xl bg-[#111113] border border-[#2C2C2E] p-6 md:p-8 shadow-2xl space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#2C2C2E]">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#000000] border border-[#D9B36C]/40 text-[#D9B36C] flex items-center justify-center">
+                    <SlidersHorizontal className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] tracking-widest uppercase text-[#D9B36C] font-bold">
+                      Transformation Section
+                    </span>
+                    <h3 className="text-2xl font-serif text-[#F5F5F7]">
+                      Before &amp; After Photo Comparison
+                    </h3>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSaveTransformation}
+                  disabled={savingTransformation}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D9B36C] hover:bg-[#E4C382] text-[#000000] text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{savingTransformation ? 'Saving...' : 'Save Before & After'}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Before (Raw) Photo */}
+                <div className="space-y-4">
+                  <label className="block text-xs uppercase tracking-wider text-[#D9B36C] font-semibold">
+                    Before Photo (Raw Log)
+                  </label>
+                  <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#000000] border border-[#2C2C2E]">
+                    <img
+                      src={transformation.rawImageUrl}
+                      alt="Before raw log preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={transformation.rawImageUrl}
+                    onChange={(e) =>
+                      setTransformation((prev) => ({ ...prev, rawImageUrl: e.target.value }))
+                    }
+                    placeholder="Paste image URL or upload below"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#000000] border border-[#2C2C2E] text-xs text-[#F5F5F7] focus:outline-none focus:border-[#D9B36C]"
+                  />
+                  <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-[#2C2C2E] hover:border-[#D9B36C] bg-[#000000] text-xs text-[#F5F5F7] cursor-pointer">
+                    <Upload className="w-4 h-4 text-[#D9B36C]" />
+                    <span>Upload Before Photo (.jpg, .png, .webp)</span>
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files?.[0]) {
+                          handleUpload('transformation-raw', e.target.files[0], 'thumbnail');
+                        }
+                      }}
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={transformation.rawLabel}
+                    onChange={(e) =>
+                      setTransformation((prev) => ({ ...prev, rawLabel: e.target.value }))
+                    }
+                    placeholder="Before badge label"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#000000] border border-[#2C2C2E] text-xs text-[#F5F5F7] focus:outline-none focus:border-[#D9B36C]"
+                  />
+                </div>
+
+                {/* After (Graded) Photo */}
+                <div className="space-y-4">
+                  <label className="block text-xs uppercase tracking-wider text-[#D9B36C] font-semibold">
+                    After Photo (Final Grade)
+                  </label>
+                  <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#000000] border border-[#2C2C2E]">
+                    <img
+                      src={transformation.gradedImageUrl}
+                      alt="After final grade preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={transformation.gradedImageUrl}
+                    onChange={(e) =>
+                      setTransformation((prev) => ({ ...prev, gradedImageUrl: e.target.value }))
+                    }
+                    placeholder="Paste image URL or upload below"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#000000] border border-[#2C2C2E] text-xs text-[#F5F5F7] focus:outline-none focus:border-[#D9B36C]"
+                  />
+                  <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-[#2C2C2E] hover:border-[#D9B36C] bg-[#000000] text-xs text-[#F5F5F7] cursor-pointer">
+                    <Upload className="w-4 h-4 text-[#D9B36C]" />
+                    <span>Upload After Photo (.jpg, .png, .webp)</span>
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files?.[0]) {
+                          handleUpload('transformation-graded', e.target.files[0], 'thumbnail');
+                        }
+                      }}
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={transformation.gradedLabel}
+                    onChange={(e) =>
+                      setTransformation((prev) => ({ ...prev, gradedLabel: e.target.value }))
+                    }
+                    placeholder="After badge label"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#000000] border border-[#2C2C2E] text-xs text-[#F5F5F7] focus:outline-none focus:border-[#D9B36C]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[#86868B] mb-2">
+                  Technical Caption
+                </label>
+                <input
+                  type="text"
+                  value={transformation.caption}
+                  onChange={(e) =>
+                    setTransformation((prev) => ({ ...prev, caption: e.target.value }))
+                  }
+                  placeholder="e.g. 24.00 FPS · 10-BIT 4:2:2"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#000000] border border-[#2C2C2E] text-xs text-[#F5F5F7] focus:outline-none focus:border-[#D9B36C]"
+                />
+              </div>
+            </div>
           </div>
         )}
 

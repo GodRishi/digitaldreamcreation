@@ -5,6 +5,7 @@ import type {
   ProcessStep,
   PhilosophyPillar,
   FaqItem,
+  AlbumDesign,
 } from '../types/studio';
 
 export const STUDIO_INFO = {
@@ -14,8 +15,9 @@ export const STUDIO_INFO = {
   location: 'Durganagar, Kolkata, West Bengal',
   experienceYears: '2+ Years',
   filmsEdited: '50+',
-  email: 'hello@digitaldreamcreation.com',
-  phone: '+91 98300 12345',
+  email: 'saharishav.1940@gmail.com',
+  phone: '+91 62916 45907',
+  whatsapp: '+91 93393 16872',
   positioning:
     'A dedicated wedding film editing and post-production studio transforming supplied raw footage into emotionally resonant cinematic films.',
 };
@@ -324,3 +326,43 @@ export const FAQ_ITEMS: FaqItem[] = [
     a: 'Use the project enquiry form below with your footage details and expected deliverables, or reach out directly via email to schedule your edit slot.',
   },
 ];
+
+export const ALBUM_DESIGNS: AlbumDesign[] = [
+  {
+    id: 'heritage-leather',
+    title: 'The Royal Heritage Client Album',
+    subtitle: 'Custom Italian Leather · Embossed Gold Foil Stamping',
+    description:
+      'A bespoke 40-page lay-flat wedding album custom-designed for wedding studios and couples. Crafted with heavyweight archival photographic paper and clean editorial spread pacing.',
+    spreads: [
+      'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=80',
+    ],
+    specs: [
+      'Seamless Lay-Flat Spines',
+      'Archival Flush-Mount Photographic Paper',
+      'Custom Monogram Foil Stamping',
+      'Velvet-Lined Presentation Box',
+    ],
+  },
+  {
+    id: 'celebration-silk',
+    title: 'The Celebration & Keepsake Book',
+    subtitle: 'Luxury Textured Velvet · Gold Monogram Details',
+    description:
+      'Editorial photobook layouts for engagement, rice ceremony, and family celebrations. Designed with generous whitespace, colour-calibrated spreads, and timeless sequence flow.',
+    spreads: [
+      'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=1200&q=80',
+    ],
+    specs: [
+      'Textured Velvet Cover Binding',
+      'Lustre Archival Colour Calibration',
+      'Custom Editorial Spread Layouts',
+      'Matching Presentation Storage Case',
+    ],
+  },
+];
+

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import express from 'express';
@@ -52,16 +52,21 @@ function localApiPlugin() {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), localApiPlugin()],
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
-          'motion-vendor': ['gsap', 'lenis', 'framer-motion'],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  Object.assign(process.env, env);
+
+  return {
+    plugins: [react(), tailwindcss(), localApiPlugin()],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
+            'motion-vendor': ['gsap', 'lenis', 'framer-motion'],
+          },
         },
       },
     },
-  },
+  };
 });

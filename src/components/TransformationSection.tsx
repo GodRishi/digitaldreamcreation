@@ -3,15 +3,48 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MoveHorizontal } from 'lucide-react';
 import { TRANSFORMATION_STAGES } from '../data/studioData';
+import type { TransformationConfig } from '../types/studio';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
+
+const DEFAULT_TRANSFORMATION: TransformationConfig = {
+  rawImageUrl: '/assets/frames/frame-072.webp',
+  gradedImageUrl: '/assets/frames/frame-072.webp',
+  rawLabel: 'RAW LOG ORIGINAL',
+  gradedLabel: 'FINAL FILMIC GRADE',
+  caption: '24.00 FPS · 10-BIT 4:2:2',
+};
 
 export default function TransformationSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const [splitPercent, setSplitPercent] = useState(52);
   const [activeStage, setActiveStage] = useState(0);
+  const [config, setConfig] = useState<TransformationConfig>(DEFAULT_TRANSFORMATION);
   const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    const fetchTransformation = async () => {
+      try {
+        const res = await fetch('/api/videos');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.transformation) {
+          setConfig({
+            rawImageUrl: data.transformation.rawImageUrl || DEFAULT_TRANSFORMATION.rawImageUrl,
+            gradedImageUrl:
+              data.transformation.gradedImageUrl || DEFAULT_TRANSFORMATION.gradedImageUrl,
+            rawLabel: data.transformation.rawLabel || DEFAULT_TRANSFORMATION.rawLabel,
+            gradedLabel: data.transformation.gradedLabel || DEFAULT_TRANSFORMATION.gradedLabel,
+            caption: data.transformation.caption || DEFAULT_TRANSFORMATION.caption,
+          });
+        }
+      } catch {
+        // Silent fallback to default frame
+      }
+    };
+    fetchTransformation();
+  }, []);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -68,7 +101,7 @@ export default function TransformationSection() {
             <div className="relative aspect-[16/10] w-full overflow-hidden border border-[rgba(244,240,232,0.12)] bg-[#0A0A0B] select-none">
               {/* Graded Final Layer (Right / Full Base) */}
               <img
-                src="/assets/frames/frame-072.webp"
+                src={config.gradedImageUrl}
                 alt="Final colour-graded cinematic wedding frame"
                 className="w-full h-full object-cover"
               />
@@ -79,18 +112,22 @@ export default function TransformationSection() {
                 style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
               >
                 <img
-                  src="/assets/frames/frame-072.webp"
+                  src={config.rawImageUrl}
                   alt="Unedited flat log camera original frame"
-                  className="w-full h-full object-cover grayscale-[55%] contrast-[0.68] brightness-[1.08]"
+                  className={`w-full h-full object-cover ${
+                    config.rawImageUrl === config.gradedImageUrl
+                      ? 'grayscale-[55%] contrast-[0.68] brightness-[1.08]'
+                      : ''
+                  }`}
                 />
               </div>
 
               {/* Labels */}
               <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#0A0A0B]/85 border border-[rgba(244,240,232,0.14)] font-mono-code text-[11px] text-[#898782]">
-                RAW LOG ORIGINAL
+                {config.rawLabel}
               </span>
               <span className="absolute top-4 right-4 px-3 py-1 rounded-full bg-[#0A0A0B]/85 border border-[rgba(217,179,108,0.45)] font-mono-code text-[11px] text-[#D9B36C]">
-                FINAL FILMIC GRADE
+                {config.gradedLabel}
               </span>
 
               {/* Vertical Divider Handle */}
@@ -118,7 +155,7 @@ export default function TransformationSection() {
 
             <div className="flex items-center justify-between font-mono-code text-xs text-[#898782]">
               <span>SPLIT COMPARISON: {splitPercent}% RAW / {100 - splitPercent}% GRADED</span>
-              <span className="text-[#D9B36C]">24.00 FPS • 10-BIT 4:2:2</span>
+              <span className="text-[#D9B36C]">{config.caption}</span>
             </div>
           </div>
 

@@ -44,3 +44,21 @@ export interface FaqItem {
   q: string;
   a: string;
 }
+
+export interface AlbumDesign {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  spreads: string[];
+  specs: string[];
+}
+
+export interface TransformationConfig {
+  rawImageUrl: string;
+  gradedImageUrl: string;
+  rawLabel: string;
+  gradedLabel: string;
+  caption: string;
+}
+

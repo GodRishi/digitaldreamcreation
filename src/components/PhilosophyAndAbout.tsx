@@ -47,7 +47,7 @@ export default function PhilosophyAndAbout() {
               src="/assets/images/editor-rishav.jpg"
               alt={`${STUDIO_INFO.editorName} — ${STUDIO_INFO.role}`}
               loading="lazy"
-              className="w-full h-full object-cover object-center"
+              className="w-full h-full object-cover object-[68%_25%]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-transparent to-transparent opacity-85" />
             <div className="absolute bottom-6 left-6 right-6 space-y-1">
