@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, ArrowRight, AlertCircle, Sparkles } from 'lucide-react';
+import { Lock, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function AdminLogin({ onLoginSuccess }) {
   const [password, setPassword] = useState('');
@@ -14,18 +14,19 @@ export default function AdminLogin({ onLoginSuccess }) {
     try {
       const res = await fetch('/api/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
+        body: JSON.stringify({ password }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        setErrorMsg(data.error || 'Incorrect password');
+        setErrorMsg(data.error || 'Incorrect password.');
       } else {
         onLoginSuccess();
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Network error. Please try again.');
     } finally {
       setLoading(false);
@@ -33,75 +34,73 @@ export default function AdminLogin({ onLoginSuccess }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#000000] text-[#F5F5F7] flex items-center justify-center p-6 relative select-none">
-      {/* Background Lighting Glow */}
-      <div className="absolute w-[500px] h-[500px] bg-radial from-[#D9B36C]/10 via-[#3D1417]/20 to-transparent blur-[160px] pointer-events-none" />
-
-      <div className="w-full max-w-md bg-[#111113] border border-[#2C2C2E] rounded-3xl p-8 sm:p-10 shadow-2xl relative z-10">
-        
-        {/* Header Icon */}
-        <div className="w-14 h-14 rounded-2xl bg-[#000000] border border-[#D9B36C]/40 text-[#D9B36C] flex items-center justify-center mx-auto mb-6 shadow-xl">
-          <Lock className="w-6 h-6" />
+    <div className="min-h-screen bg-[#0A0A0B] text-[#F4F0E8] flex items-center justify-center p-6">
+      <div className="w-full max-w-md bg-[#111113] border border-[rgba(244,240,232,0.1)] rounded-2xl p-8 sm:p-10 space-y-8">
+        <div className="text-center space-y-4">
+          <div className="flex items-center justify-center gap-3">
+            <img
+              src="/assets/images/brand-logo.png"
+              alt="Digital Dream Creation logo"
+              className="w-10 h-10 rounded-full object-cover border border-[rgba(217,179,108,0.4)] bg-[#F4F0E8]"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <p className="font-mono-code text-xs text-[#D9B36C]">Studio management</p>
+            <h1 className="font-display text-3xl text-[#F4F0E8]">Digital Dream Admin</h1>
+            <p className="text-xs text-[#898782] font-light">
+              Enter your studio password to manage films, albums, and colour grades.
+            </p>
+          </div>
         </div>
 
-        <div className="text-center mb-8">
-          <span className="text-[10px] font-cinzel uppercase tracking-[0.3em] text-[#D9B36C] block mb-2 font-bold">
-            Studio Management
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-serif text-[#F5F5F7]">
-            Digital Dream Admin
-          </h1>
-          <p className="text-xs text-[#86868B] font-light mt-2">
-            Enter master studio password to access video controls.
-          </p>
-        </div>
-
-        {/* Error Notification */}
         {errorMsg && (
-          <div className="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs flex items-start gap-3 animate-fadeIn">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-            <div className="leading-relaxed">{errorMsg}</div>
+          <div className="p-4 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs flex items-start gap-3">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" strokeWidth={1.5} />
+            <span className="leading-relaxed">{errorMsg}</span>
           </div>
         )}
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-[10px] uppercase font-cinzel tracking-[0.2em] text-[#86868B] font-semibold mb-2">
-              Studio Password
+            <label
+              htmlFor="admin-password"
+              className="block font-mono-code text-xs text-[#898782] mb-2"
+            >
+              Studio password
             </label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-5 py-4 rounded-2xl bg-[#000000] border border-[#2C2C2E] text-[#F5F5F7] placeholder-[#86868B]/40 text-sm focus:outline-none focus:border-[#D9B36C] transition-colors"
-            />
+            <div className="relative">
+              <Lock
+                className="w-4 h-4 text-[#898782] absolute left-4 top-1/2 -translate-y-1/2"
+                strokeWidth={1.5}
+              />
+              <input
+                id="admin-password"
+                type="password"
+                required
+                placeholder="••••••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-sm text-[#F4F0E8] placeholder-[#898782]/40 focus:outline-none focus:border-[#D9B36C] transition-colors"
+              />
+            </div>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-4 rounded-2xl bg-[#D9B36C] hover:bg-[#E4C382] text-[#000000] font-bold text-xs font-cinzel tracking-[0.2em] uppercase shadow-xl shadow-[#D9B36C]/20 hover:brightness-110 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="btn-cinema w-full py-3.5 rounded-xl bg-[#D9B36C] hover:bg-[#E4C382] text-[#0A0A0B] font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
-            {loading ? (
-              <span>Authenticating...</span>
-            ) : (
-              <>
-                <span>Unlock Video Studio</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
+            <span>{loading ? 'Authenticating...' : 'Unlock studio CMS'}</span>
+            {!loading && <ArrowRight className="w-4 h-4" strokeWidth={1.5} />}
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-[#2C2C2E]/60 text-center">
-          <p className="text-[10px] text-[#86868B] font-mono">
-            Protected Studio Access • Session Secured
-          </p>
+        <div className="pt-5 border-t border-[rgba(244,240,232,0.08)] flex items-center justify-between text-xs text-[#898782]">
+          <a href="/" className="hover:text-[#F4F0E8] transition-colors">
+            ← Back to website
+          </a>
+          <span className="font-mono-code text-[11px]">Session secured</span>
         </div>
-
       </div>
     </div>
   );

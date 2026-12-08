@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { RefreshCw } from 'lucide-react';
 import AdminLogin from './AdminLogin';
 import AdminDashboard from './AdminDashboard';
-import { RefreshCw } from 'lucide-react';
 
 export default function AdminPanel() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  // Dynamic Noindex / Nofollow meta tag injection for security & search engine exclusion
   useEffect(() => {
     let metaTag = document.querySelector('meta[name="robots"]');
     let created = false;
@@ -34,13 +33,12 @@ export default function AdminPanel() {
     };
   }, []);
 
-  // Check auth session status
   const checkAuth = async () => {
     try {
-      const res = await fetch('/api/auth-check');
+      const res = await fetch('/api/auth-check', { credentials: 'include' });
       const data = await res.json();
       setIsAuthenticated(!!data.authenticated);
-    } catch (err) {
+    } catch {
       setIsAuthenticated(false);
     } finally {
       setCheckingAuth(false);
@@ -53,10 +51,10 @@ export default function AdminPanel() {
 
   if (checkingAuth) {
     return (
-      <div className="min-h-screen bg-[#000000] text-[#F5F5F7] flex items-center justify-center p-6">
-        <div className="text-center font-cinzel text-xs uppercase tracking-[0.25em] text-[#86868B] flex items-center gap-3">
-          <RefreshCw className="w-4 h-4 text-[#D9B36C] animate-spin" />
-          <span>Verifying Studio Session...</span>
+      <div className="min-h-screen bg-[#0A0A0B] text-[#F4F0E8] flex items-center justify-center p-6">
+        <div className="font-mono-code text-xs text-[#898782] flex items-center gap-3">
+          <RefreshCw className="w-4 h-4 text-[#D9B36C] animate-spin" strokeWidth={1.5} />
+          <span>Verifying studio session...</span>
         </div>
       </div>
     );

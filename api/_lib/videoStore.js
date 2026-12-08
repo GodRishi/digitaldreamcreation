@@ -317,6 +317,21 @@ export async function addDraftSlot(fields = {}) {
   return newSlot;
 }
 
+export async function deleteDraftSlot(slotKey) {
+  const store = await loadStore();
+  if (store.draft.length <= 1) {
+    return null;
+  }
+  const nextDraft = store.draft.filter((s) => s.slotKey !== slotKey);
+  if (nextDraft.length === store.draft.length) {
+    return null;
+  }
+  store.draft = nextDraft;
+  store.hasUnpublishedChanges = true;
+  await persistStore(store);
+  return store.draft;
+}
+
 export async function updateDraftMedia(slotKey, newUrl, targetType = 'video') {
   const store = await loadStore();
 

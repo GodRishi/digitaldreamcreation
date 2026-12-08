@@ -2,6 +2,7 @@ import { isSessionValid, isSameOrigin } from './_lib/adminAuth.js';
 import {
   updateDraftText,
   addDraftSlot,
+  deleteDraftSlot,
   updateDraftTransformation,
   updateDraftAlbum,
 } from './_lib/videoStore.js';
@@ -69,6 +70,23 @@ export default async function handler(req, res) {
         success: true,
         message: 'New video slot added to working draft.',
         slot: newSlot,
+      });
+    }
+
+    // 1b. Delete a portfolio video slot
+    if (action === 'delete') {
+      const { slotKey } = body;
+      if (!slotKey || !SLOT_KEY_REGEX.test(slotKey)) {
+        return res.status(400).json({ error: 'Invalid slotKey.' });
+      }
+      const remaining = await deleteDraftSlot(slotKey);
+      if (!remaining) {
+        return res.status(400).json({ error: 'Cannot delete slot (at least one slot must remain).' });
+      }
+      return res.status(200).json({
+        success: true,
+        message: 'Video slot removed from working draft.',
+        slots: remaining,
       });
     }
 
