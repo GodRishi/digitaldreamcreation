@@ -139,6 +139,11 @@ export default async function handler(req, res) {
         token: process.env.BLOB_READ_WRITE_TOKEN,
       });
       publicUrl = blob.url;
+    } else if (process.env.VERCEL === '1') {
+      return res.status(503).json({
+        error:
+          'Vercel Blob storage is not connected (BLOB_READ_WRITE_TOKEN is empty). Connect the Blob store in Vercel Dashboard → Storage.',
+      });
     } else {
       const localDir = path.join(process.cwd(), 'public', 'uploads');
       const tmpDir = path.join('/tmp', 'uploads');
