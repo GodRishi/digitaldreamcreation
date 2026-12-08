@@ -20,7 +20,9 @@ function localApiPlugin() {
       server.middlewares.use(async (req: any, res: any, next: () => void) => {
         if (!req.url?.startsWith('/api/')) return next();
 
-        const url = req.url.split('?')[0];
+        const parsedUrl = new URL(req.url, 'http://localhost');
+        const url = parsedUrl.pathname;
+        req.query = Object.fromEntries(parsedUrl.searchParams.entries());
 
         try {
           if (url === '/api/login') {

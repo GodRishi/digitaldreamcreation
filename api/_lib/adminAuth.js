@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { parseCookie, stringifyCookie } from 'cookie';
+import { parseCookie, stringifySetCookie } from 'cookie';
 
 const SESSION_COOKIE = 'admin_session';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -178,7 +178,9 @@ export function setSessionCookie(res) {
   const token = generateSessionToken();
   const isProd = process.env.NODE_ENV === 'production';
 
-  const cookieStr = stringifyCookie(SESSION_COOKIE, token, {
+  const cookieStr = stringifySetCookie({
+    name: SESSION_COOKIE,
+    value: token,
     httpOnly: true,
     secure: isProd,
     sameSite: 'strict',
@@ -191,7 +193,9 @@ export function setSessionCookie(res) {
 
 export function clearSessionCookie(res) {
   const isProd = process.env.NODE_ENV === 'production';
-  const cookieStr = stringifyCookie(SESSION_COOKIE, '', {
+  const cookieStr = stringifySetCookie({
+    name: SESSION_COOKIE,
+    value: '',
     httpOnly: true,
     secure: isProd,
     sameSite: 'strict',

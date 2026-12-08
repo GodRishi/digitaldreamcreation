@@ -308,6 +308,7 @@ export default function AdminDashboard({ onLogout }) {
 
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/upload');
+    xhr.withCredentials = true;
 
     xhr.setRequestHeader('x-slot-key', slotKey);
     xhr.setRequestHeader('x-target-type', targetType);
