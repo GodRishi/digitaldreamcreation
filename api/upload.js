@@ -135,7 +135,7 @@ export default async function handler(req, res) {
       const blobFilename = `${filePrefix}${ext}`;
       const blob = await put(blobFilename, fileBuffer, {
         access: 'public',
-        addRandomSuffix: false,
+        addRandomSuffix: true,
         token: process.env.BLOB_READ_WRITE_TOKEN,
       });
       publicUrl = blob.url;
@@ -161,7 +161,7 @@ export default async function handler(req, res) {
       publicUrl = `/uploads/${localFilename}?t=${Date.now()}`;
     }
 
-    const updatedSlot = updateDraftMedia(slotKey, publicUrl, targetType);
+    const updatedSlot = await updateDraftMedia(slotKey, publicUrl, targetType);
 
     return res.status(200).json({
       success: true,

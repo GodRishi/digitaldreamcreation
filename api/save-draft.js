@@ -54,7 +54,7 @@ export default async function handler(req, res) {
       if (!isSafeMediaUrl(videoUrl) || !isSafeMediaUrl(thumbnailUrl)) {
         return res.status(400).json({ error: 'Invalid media URL scheme.' });
       }
-      const newSlot = addDraftSlot({
+      const newSlot = await addDraftSlot({
         title: sanitizeText(title, 120),
         category: sanitizeText(category, 60),
         location: sanitizeText(location, 120),
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
       if (!isSafeMediaUrl(rawImageUrl) || !isSafeMediaUrl(gradedImageUrl)) {
         return res.status(400).json({ error: 'Invalid image URL scheme.' });
       }
-      const updated = updateDraftTransformation({
+      const updated = await updateDraftTransformation({
         rawImageUrl: rawImageUrl !== undefined ? String(rawImageUrl).trim() : undefined,
         gradedImageUrl: gradedImageUrl !== undefined ? String(gradedImageUrl).trim() : undefined,
         rawLabel: sanitizeText(rawLabel, 60),
@@ -112,7 +112,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid media URL scheme.' });
     }
 
-    const updatedSlot = updateDraftText(slotKey, {
+    const updatedSlot = await updateDraftText(slotKey, {
       title: sanitizeText(title, 120),
       category: sanitizeText(category, 60),
       location: sanitizeText(location, 120),

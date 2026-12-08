@@ -1,5 +1,8 @@
 import fs from 'fs';
 import path from 'path';
+import { put, list } from '@vercel/blob';
+
+const MANIFEST_BLOB_PATH = 'studio-manifest.json';
 
 const INITIAL_VIDEO_SLOTS = [
   {
@@ -91,78 +94,110 @@ const INITIAL_TRANSFORMATION = {
   caption: '24.00 FPS · 10-BIT 4:2:2',
 };
 
-let storeState = null;
-
 const LOCAL_MANIFEST = path.join(process.cwd(), 'public', 'uploads', 'manifest.json');
 const TMP_MANIFEST = path.join('/tmp', 'manifest.json');
 
-function initStore() {
-  if (storeState) return storeState;
+function defaultStore() {
+  return {
+    draft: JSON.parse(JSON.stringify(INITIAL_VIDEO_SLOTS)),
+    published: JSON.parse(JSON.stringify(INITIAL_VIDEO_SLOTS)),
+    draftTransformation: { ...INITIAL_TRANSFORMATION },
+    publishedTransformation: { ...INITIAL_TRANSFORMATION },
+    publishedAt: new Date().toISOString(),
+    hasUnpublishedChanges: false,
+  };
+}
 
-  let loadedData = null;
-
-  try {
-    if (fs.existsSync(TMP_MANIFEST)) {
-      const data = fs.readFileSync(TMP_MANIFEST, 'utf8');
-      loadedData = JSON.parse(data);
-    }
-  } catch (e) {}
-
-  if (!loadedData) {
-    try {
-      if (fs.existsSync(LOCAL_MANIFEST)) {
-        const data = fs.readFileSync(LOCAL_MANIFEST, 'utf8');
-        loadedData = JSON.parse(data);
-      }
-    } catch (e) {}
-  }
-
-  if (loadedData) {
-    if (Array.isArray(loadedData)) {
-      storeState = {
-        draft: loadedData,
-        published: loadedData,
-        draftTransformation: { ...INITIAL_TRANSFORMATION },
-        publishedTransformation: { ...INITIAL_TRANSFORMATION },
-        publishedAt: new Date().toISOString(),
-        hasUnpublishedChanges: false,
-      };
-    } else if (loadedData.draft && loadedData.published) {
-      storeState = {
-        ...loadedData,
-        draftTransformation: loadedData.draftTransformation || { ...INITIAL_TRANSFORMATION },
-        publishedTransformation:
-          loadedData.publishedTransformation || { ...INITIAL_TRANSFORMATION },
-      };
-    }
-  }
-
-  if (!storeState) {
-    storeState = {
-      draft: JSON.parse(JSON.stringify(INITIAL_VIDEO_SLOTS)),
-      published: JSON.parse(JSON.stringify(INITIAL_VIDEO_SLOTS)),
+function normalizeLoadedStore(loadedData) {
+  if (!loadedData) return null;
+  if (Array.isArray(loadedData)) {
+    return {
+      draft: loadedData,
+      published: loadedData,
       draftTransformation: { ...INITIAL_TRANSFORMATION },
       publishedTransformation: { ...INITIAL_TRANSFORMATION },
       publishedAt: new Date().toISOString(),
       hasUnpublishedChanges: false,
     };
   }
-
-  return storeState;
+  if (loadedData.draft && loadedData.published) {
+    return {
+      ...loadedData,
+      draftTransformation: loadedData.draftTransformation || { ...INITIAL_TRANSFORMATION },
+      publishedTransformation:
+        loadedData.publishedTransformation || { ...INITIAL_TRANSFORMATION },
+    };
+  }
+  return null;
 }
 
-function persistStore() {
-  if (!storeState) return;
+async function loadStore() {
+  const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+
+  // 1. Production / Vercel Blob: shared across all serverless containers
+  if (blobToken) {
+    try {
+      const { blobs } = await list({ prefix: MANIFEST_BLOB_PATH, limit: 5, token: blobToken });
+      const manifestBlob = blobs.find((b) => b.pathname === MANIFEST_BLOB_PATH);
+      if (manifestBlob) {
+        const res = await fetch(`${manifestBlob.url}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const parsed = await res.json();
+          const normalized = normalizeLoadedStore(parsed);
+          if (normalized) return normalized;
+        }
+      }
+    } catch (err) {
+      console.error('Error loading manifest from Vercel Blob:', err);
+    }
+  }
+
+  // 2. Local filesystem fallback (dev mode)
+  try {
+    if (fs.existsSync(LOCAL_MANIFEST)) {
+      const data = fs.readFileSync(LOCAL_MANIFEST, 'utf8');
+      const normalized = normalizeLoadedStore(JSON.parse(data));
+      if (normalized) return normalized;
+    }
+  } catch (e) {}
 
   try {
-    fs.writeFileSync(TMP_MANIFEST, JSON.stringify(storeState, null, 2));
-  } catch (err) {
+    if (fs.existsSync(TMP_MANIFEST)) {
+      const data = fs.readFileSync(TMP_MANIFEST, 'utf8');
+      const normalized = normalizeLoadedStore(JSON.parse(data));
+      if (normalized) return normalized;
+    }
+  } catch (e) {}
+
+  return defaultStore();
+}
+
+async function persistStore(store) {
+  if (!store) return;
+  const serialized = JSON.stringify(store, null, 2);
+  const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+
+  if (blobToken) {
+    await put(MANIFEST_BLOB_PATH, serialized, {
+      access: 'public',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: 'application/json',
+      cacheControlMaxAge: 0,
+      token: blobToken,
+    });
+    return;
+  }
+
+  try {
+    const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    fs.writeFileSync(LOCAL_MANIFEST, serialized);
+  } catch {
     try {
-      const uploadDir = path.join(process.cwd(), 'public', 'uploads');
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-      }
-      fs.writeFileSync(LOCAL_MANIFEST, JSON.stringify(storeState, null, 2));
+      fs.writeFileSync(TMP_MANIFEST, serialized);
     } catch (e) {}
   }
 }
@@ -177,8 +212,8 @@ function formatNow() {
   });
 }
 
-export function getVideoSlots(mode = 'public') {
-  const store = initStore();
+export async function getVideoSlots(mode = 'public') {
+  const store = await loadStore();
 
   if (mode === 'admin') {
     return {
@@ -197,8 +232,8 @@ export function getVideoSlots(mode = 'public') {
   };
 }
 
-export function addDraftSlot(fields = {}) {
-  const store = initStore();
+export async function addDraftSlot(fields = {}) {
+  const store = await loadStore();
 
   let maxNum = 0;
   for (const s of store.draft) {
@@ -226,24 +261,24 @@ export function addDraftSlot(fields = {}) {
 
   store.draft.push(newSlot);
   store.hasUnpublishedChanges = true;
-  persistStore();
+  await persistStore(store);
   return newSlot;
 }
 
-export function updateDraftMedia(slotKey, newUrl, targetType = 'video') {
-  const store = initStore();
+export async function updateDraftMedia(slotKey, newUrl, targetType = 'video') {
+  const store = await loadStore();
 
   if (slotKey === 'transformation-raw') {
     store.draftTransformation.rawImageUrl = newUrl;
     store.hasUnpublishedChanges = true;
-    persistStore();
+    await persistStore(store);
     return store.draftTransformation;
   }
 
   if (slotKey === 'transformation-graded') {
     store.draftTransformation.gradedImageUrl = newUrl;
     store.hasUnpublishedChanges = true;
-    persistStore();
+    await persistStore(store);
     return store.draftTransformation;
   }
 
@@ -259,12 +294,12 @@ export function updateDraftMedia(slotKey, newUrl, targetType = 'video') {
   }
 
   store.hasUnpublishedChanges = true;
-  persistStore();
+  await persistStore(store);
   return store.draft[index];
 }
 
-export function updateDraftText(slotKey, textFields) {
-  const store = initStore();
+export async function updateDraftText(slotKey, textFields) {
+  const store = await loadStore();
   const index = store.draft.findIndex((s) => s.slotKey === slotKey);
 
   if (index !== -1) {
@@ -285,12 +320,12 @@ export function updateDraftText(slotKey, textFields) {
   }
 
   store.hasUnpublishedChanges = true;
-  persistStore();
+  await persistStore(store);
   return store.draft[index];
 }
 
-export function updateDraftTransformation(fields) {
-  const store = initStore();
+export async function updateDraftTransformation(fields) {
+  const store = await loadStore();
   const current = store.draftTransformation || { ...INITIAL_TRANSFORMATION };
   store.draftTransformation = {
     rawImageUrl: fields.rawImageUrl !== undefined ? fields.rawImageUrl : current.rawImageUrl,
@@ -301,17 +336,17 @@ export function updateDraftTransformation(fields) {
     caption: fields.caption !== undefined ? fields.caption : current.caption,
   };
   store.hasUnpublishedChanges = true;
-  persistStore();
+  await persistStore(store);
   return store.draftTransformation;
 }
 
-export function publishDraftToLive() {
-  const store = initStore();
+export async function publishDraftToLive() {
+  const store = await loadStore();
   store.published = JSON.parse(JSON.stringify(store.draft));
   store.publishedTransformation = JSON.parse(JSON.stringify(store.draftTransformation));
   store.publishedAt = new Date().toISOString();
   store.hasUnpublishedChanges = false;
-  persistStore();
+  await persistStore(store);
 
   return {
     success: true,

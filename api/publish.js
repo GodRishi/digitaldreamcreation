@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const result = publishDraftToLive();
+    const result = await publishDraftToLive();
     return res.status(200).json(result);
   } catch (err) {
     console.error('Error publishing to live site:', err);

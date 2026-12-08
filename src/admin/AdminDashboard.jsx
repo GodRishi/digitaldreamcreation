@@ -328,6 +328,13 @@ export default function AdminDashboard({ onLogout }) {
       try {
         const res = JSON.parse(xhr.responseText);
         if (xhr.status === 200 && res.success) {
+          if (slotKey === 'transformation-raw' || slotKey === 'transformation-graded') {
+            if (res.slot) setTransformation(res.slot);
+          } else if (res.slot) {
+            setDraftSlots((prev) =>
+              prev.map((s) => (s.slotKey === slotKey ? { ...s, ...res.slot } : s))
+            );
+          }
           showToast('success', `${targetType === 'thumbnail' ? 'Cover thumbnail' : 'Video file'} saved to working draft! Click "Publish to Main Website" when ready to go live.`);
           setHasUnpublishedChanges(true);
           fetchAdminData();
