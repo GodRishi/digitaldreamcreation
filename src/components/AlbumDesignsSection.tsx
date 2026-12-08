@@ -3,28 +3,48 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { BookOpen, Check, ArrowRight } from 'lucide-react';
 import { ALBUM_DESIGNS } from '../data/studioData';
+import type { AlbumDesign } from '../types/studio';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function AlbumDesignsSection() {
+  const [albums, setAlbums] = useState<AlbumDesign[]>(ALBUM_DESIGNS);
   const [selectedAlbumIdx, setSelectedAlbumIdx] = useState(0);
   const [selectedSpreadIdx, setSelectedSpreadIdx] = useState(0);
   const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
 
-  const activeAlbum = ALBUM_DESIGNS[selectedAlbumIdx];
+  const activeAlbum = albums[selectedAlbumIdx] ?? albums[0];
   const activeSpread = activeAlbum.spreads[selectedSpreadIdx] ?? activeAlbum.spreads[0];
 
   useEffect(() => {
+    const fetchAlbums = async () => {
+      try {
+        const res = await fetch('/api/videos');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.albums) && data.albums.length > 0) {
+          setAlbums(data.albums);
+        }
+      } catch {
+        // Silent fallback to ALBUM_DESIGNS
+      }
+    };
+    fetchAlbums();
+  }, []);
+
+  useEffect(() => {
     // Preload all album spread images for instant switching
-    ALBUM_DESIGNS.forEach((album) => {
+    albums.forEach((album) => {
       album.spreads.forEach((src) => {
-        const img = new Image();
-        img.src = src;
+        if (src) {
+          const img = new Image();
+          img.src = src;
+        }
       });
     });
-  }, []);
+  }, [albums]);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -131,7 +151,7 @@ export default function AlbumDesignsSection() {
           {/* Right: Edition Selector & Specifications */}
           <div className="lg:col-span-5 space-y-8">
             <div className="flex flex-wrap gap-2">
-              {ALBUM_DESIGNS.map((album, idx) => {
+              {albums.map((album, idx) => {
                 const isSelected = idx === selectedAlbumIdx;
                 return (
                   <button

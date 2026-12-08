@@ -94,6 +94,45 @@ const INITIAL_TRANSFORMATION = {
   caption: '24.00 FPS · 10-BIT 4:2:2',
 };
 
+const INITIAL_ALBUMS = [
+  {
+    id: 'heritage-leather',
+    title: 'The Royal Heritage Client Album',
+    subtitle: 'Custom Italian Leather · Embossed Gold Foil Stamping',
+    description:
+      'A bespoke 40-page lay-flat wedding album custom-designed for wedding studios and couples. Crafted with heavyweight archival photographic paper and clean editorial spread pacing.',
+    spreads: [
+      'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=80',
+    ],
+    specs: [
+      'Seamless Lay-Flat Spines',
+      'Archival Flush-Mount Photographic Paper',
+      'Custom Monogram Foil Stamping',
+      'Velvet-Lined Presentation Box',
+    ],
+  },
+  {
+    id: 'celebration-silk',
+    title: 'The Celebration & Keepsake Book',
+    subtitle: 'Luxury Textured Velvet · Gold Monogram Details',
+    description:
+      'Editorial photobook layouts for engagement, rice ceremony, and family celebrations. Designed with generous whitespace, colour-calibrated spreads, and timeless sequence flow.',
+    spreads: [
+      'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=1200&q=80',
+    ],
+    specs: [
+      'Textured Velvet Cover Binding',
+      'Lustre Archival Colour Calibration',
+      'Custom Editorial Spread Layouts',
+      'Matching Presentation Storage Case',
+    ],
+  },
+];
+
 const LOCAL_MANIFEST = path.join(process.cwd(), 'public', 'uploads', 'manifest.json');
 const TMP_MANIFEST = path.join('/tmp', 'manifest.json');
 
@@ -103,6 +142,8 @@ function defaultStore() {
     published: JSON.parse(JSON.stringify(INITIAL_VIDEO_SLOTS)),
     draftTransformation: { ...INITIAL_TRANSFORMATION },
     publishedTransformation: { ...INITIAL_TRANSFORMATION },
+    draftAlbums: JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
+    publishedAlbums: JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
     publishedAt: new Date().toISOString(),
     hasUnpublishedChanges: false,
   };
@@ -116,6 +157,8 @@ function normalizeLoadedStore(loadedData) {
       published: loadedData,
       draftTransformation: { ...INITIAL_TRANSFORMATION },
       publishedTransformation: { ...INITIAL_TRANSFORMATION },
+      draftAlbums: JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
+      publishedAlbums: JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
       publishedAt: new Date().toISOString(),
       hasUnpublishedChanges: false,
     };
@@ -126,6 +169,14 @@ function normalizeLoadedStore(loadedData) {
       draftTransformation: loadedData.draftTransformation || { ...INITIAL_TRANSFORMATION },
       publishedTransformation:
         loadedData.publishedTransformation || { ...INITIAL_TRANSFORMATION },
+      draftAlbums:
+        Array.isArray(loadedData.draftAlbums) && loadedData.draftAlbums.length > 0
+          ? loadedData.draftAlbums
+          : JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
+      publishedAlbums:
+        Array.isArray(loadedData.publishedAlbums) && loadedData.publishedAlbums.length > 0
+          ? loadedData.publishedAlbums
+          : JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
     };
   }
   return null;
@@ -134,7 +185,6 @@ function normalizeLoadedStore(loadedData) {
 async function loadStore() {
   const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
 
-  // 1. Production / Vercel Blob: shared across all serverless containers
   if (blobToken) {
     try {
       const { blobs } = await list({ prefix: MANIFEST_BLOB_PATH, limit: 5, token: blobToken });
@@ -152,7 +202,6 @@ async function loadStore() {
     }
   }
 
-  // 2. Local filesystem fallback (dev mode)
   try {
     if (fs.existsSync(LOCAL_MANIFEST)) {
       const data = fs.readFileSync(LOCAL_MANIFEST, 'utf8');
@@ -221,6 +270,8 @@ export async function getVideoSlots(mode = 'public') {
       publishedSlots: store.published,
       draftTransformation: store.draftTransformation,
       publishedTransformation: store.publishedTransformation,
+      draftAlbums: store.draftAlbums,
+      publishedAlbums: store.publishedAlbums,
       hasUnpublishedChanges: store.hasUnpublishedChanges,
       publishedAt: store.publishedAt,
     };
@@ -229,6 +280,7 @@ export async function getVideoSlots(mode = 'public') {
   return {
     slots: store.published,
     transformation: store.publishedTransformation,
+    albums: store.publishedAlbums,
   };
 }
 
@@ -280,6 +332,18 @@ export async function updateDraftMedia(slotKey, newUrl, targetType = 'video') {
     store.hasUnpublishedChanges = true;
     await persistStore(store);
     return store.draftTransformation;
+  }
+
+  const albumMatch = String(slotKey).match(/^album-(\d+)-spread-(\d+)$/);
+  if (albumMatch) {
+    const albumIdx = Number(albumMatch[1]);
+    const spreadIdx = Number(albumMatch[2]);
+    if (store.draftAlbums[albumIdx] && Array.isArray(store.draftAlbums[albumIdx].spreads)) {
+      store.draftAlbums[albumIdx].spreads[spreadIdx] = newUrl;
+      store.hasUnpublishedChanges = true;
+      await persistStore(store);
+      return { albumIndex: albumIdx, album: store.draftAlbums[albumIdx] };
+    }
   }
 
   const index = store.draft.findIndex((s) => s.slotKey === slotKey);
@@ -340,10 +404,32 @@ export async function updateDraftTransformation(fields) {
   return store.draftTransformation;
 }
 
+export async function updateDraftAlbum(albumIndex, fields) {
+  const store = await loadStore();
+  const idx = Number(albumIndex);
+  if (!Number.isInteger(idx) || idx < 0 || idx >= store.draftAlbums.length) {
+    return null;
+  }
+
+  const current = store.draftAlbums[idx];
+  store.draftAlbums[idx] = {
+    ...current,
+    title: fields.title !== undefined ? fields.title : current.title,
+    subtitle: fields.subtitle !== undefined ? fields.subtitle : current.subtitle,
+    description: fields.description !== undefined ? fields.description : current.description,
+    spreads: Array.isArray(fields.spreads) ? fields.spreads : current.spreads,
+  };
+
+  store.hasUnpublishedChanges = true;
+  await persistStore(store);
+  return store.draftAlbums[idx];
+}
+
 export async function publishDraftToLive() {
   const store = await loadStore();
   store.published = JSON.parse(JSON.stringify(store.draft));
   store.publishedTransformation = JSON.parse(JSON.stringify(store.draftTransformation));
+  store.publishedAlbums = JSON.parse(JSON.stringify(store.draftAlbums));
   store.publishedAt = new Date().toISOString();
   store.hasUnpublishedChanges = false;
   await persistStore(store);
@@ -352,6 +438,7 @@ export async function publishDraftToLive() {
     success: true,
     publishedSlots: store.published,
     publishedTransformation: store.publishedTransformation,
+    publishedAlbums: store.publishedAlbums,
     publishedAt: store.publishedAt,
   };
 }

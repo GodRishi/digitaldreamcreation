@@ -3,6 +3,7 @@ import {
   updateDraftText,
   addDraftSlot,
   updateDraftTransformation,
+  updateDraftAlbum,
 } from './_lib/videoStore.js';
 import { ensureResHelpers } from './_lib/resPolyfill.js';
 
@@ -91,7 +92,31 @@ export default async function handler(req, res) {
       });
     }
 
-    // 3. Update existing video slot metadata
+    // 3. Update Album Design spreads & metadata
+    if (action === 'update-album') {
+      const { albumIndex, title, subtitle, description, spreads } = body;
+      if (Array.isArray(spreads) && spreads.some((u) => !isSafeMediaUrl(u))) {
+        return res.status(400).json({ error: 'Invalid album spread URL scheme.' });
+      }
+      const updatedAlbum = await updateDraftAlbum(albumIndex, {
+        title: sanitizeText(title, 120),
+        subtitle: sanitizeText(subtitle, 160),
+        description: sanitizeText(description, 500),
+        spreads: Array.isArray(spreads)
+          ? spreads.map((u) => String(u).trim()).slice(0, 6)
+          : undefined,
+      });
+      if (!updatedAlbum) {
+        return res.status(400).json({ error: 'Invalid albumIndex.' });
+      }
+      return res.status(200).json({
+        success: true,
+        message: 'Album design saved to working draft.',
+        album: updatedAlbum,
+      });
+    }
+
+    // 4. Update existing video slot metadata
     const {
       slotKey,
       title,

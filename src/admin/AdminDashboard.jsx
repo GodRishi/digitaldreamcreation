@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, LogOut, Film, CheckCircle2, AlertCircle, RefreshCw, Clock, Sparkles, Image as ImageIcon, Globe, Save, Edit3, Link as LinkIcon, Plus, SlidersHorizontal } from 'lucide-react';
+import { Upload, LogOut, Film, CheckCircle2, AlertCircle, RefreshCw, Clock, Sparkles, Image as ImageIcon, Globe, Save, Edit3, Link as LinkIcon, Plus, SlidersHorizontal, BookOpen } from 'lucide-react';
 
 const FALLBACK_DEFAULT_SLOTS = [
   { slotKey: 'portfolio-video-1', title: 'Aarav & Ananya', category: 'Weddings', location: 'Royal Bengal Palace, Kolkata', duration: '4:20 Min', year: '2024', tagline: 'A royal traditional Bengali celebration brimming with rich color, emotion, and sacred heritage.', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1', thumbnailUrl: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=80' },
@@ -50,6 +50,8 @@ export default function AdminDashboard({ onLogout }) {
   const [savingTextSlot, setSavingTextSlot] = useState(null);
   const [addingVideo, setAddingVideo] = useState(false);
   const [savingTransformation, setSavingTransformation] = useState(false);
+  const [savingAlbumIdx, setSavingAlbumIdx] = useState(null);
+  const [draftAlbums, setDraftAlbums] = useState([]);
   const [transformation, setTransformation] = useState({
     rawImageUrl: '/assets/frames/frame-072.webp',
     gradedImageUrl: '/assets/frames/frame-072.webp',
@@ -80,6 +82,9 @@ export default function AdminDashboard({ onLogout }) {
         setDraftSlots(slots);
         if (data.draftTransformation) {
           setTransformation(data.draftTransformation);
+        }
+        if (Array.isArray(data.draftAlbums) && data.draftAlbums.length > 0) {
+          setDraftAlbums(data.draftAlbums);
         }
         setHasUnpublishedChanges(!!data.hasUnpublishedChanges);
         setPublishedAt(data.publishedAt || null);
@@ -158,6 +163,38 @@ export default function AdminDashboard({ onLogout }) {
       showToast('error', 'Network error while saving Before & After section.');
     } finally {
       setSavingTransformation(false);
+    }
+  };
+
+  // Save Album Design spreads & metadata
+  const handleSaveAlbum = async (albumIndex) => {
+    const album = draftAlbums[albumIndex];
+    if (!album) return;
+    setSavingAlbumIdx(albumIndex);
+    try {
+      const res = await fetch('/api/save-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update-album',
+          albumIndex,
+          title: album.title,
+          subtitle: album.subtitle,
+          description: album.description,
+          spreads: album.spreads,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setHasUnpublishedChanges(true);
+        showToast('success', `"${album.title}" saved to working draft!`);
+      } else {
+        showToast('error', data.error || 'Failed to save album changes.');
+      }
+    } catch (err) {
+      showToast('error', 'Network error while saving album.');
+    } finally {
+      setSavingAlbumIdx(null);
     }
   };
 
@@ -330,6 +367,10 @@ export default function AdminDashboard({ onLogout }) {
         if (xhr.status === 200 && res.success) {
           if (slotKey === 'transformation-raw' || slotKey === 'transformation-graded') {
             if (res.slot) setTransformation(res.slot);
+          } else if (slotKey.startsWith('album-') && res.slot?.album) {
+            setDraftAlbums((prev) =>
+              prev.map((a, idx) => (idx === res.slot.albumIndex ? res.slot.album : a))
+            );
           } else if (res.slot) {
             setDraftSlots((prev) =>
               prev.map((s) => (s.slotKey === slotKey ? { ...s, ...res.slot } : s))
@@ -923,6 +964,138 @@ export default function AdminDashboard({ onLogout }) {
                 />
               </div>
             </div>
+
+            {/* Album Designs Showcase Editor */}
+            {draftAlbums.length > 0 && (
+              <div className="rounded-3xl bg-[#111113] border border-[#2C2C2E] p-6 md:p-8 shadow-2xl space-y-8">
+                <div className="flex items-center gap-3 pb-6 border-b border-[#2C2C2E]">
+                  <div className="w-10 h-10 rounded-xl bg-[#000000] border border-[#D9B36C]/40 text-[#D9B36C] flex items-center justify-center">
+                    <BookOpen className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] tracking-widest uppercase text-[#D9B36C] font-bold">
+                      Album Design Craft
+                    </span>
+                    <h3 className="text-2xl font-serif text-[#F5F5F7]">
+                      Album Spreads &amp; Showcase Photos
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="space-y-10">
+                  {draftAlbums.map((album, albumIdx) => (
+                    <div
+                      key={album.id || albumIdx}
+                      className="p-6 rounded-2xl bg-[#000000]/60 border border-[#2C2C2E] space-y-6"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-[#D9B36C]">
+                            Album Edition 0{albumIdx + 1}
+                          </span>
+                          <h4 className="text-xl font-serif text-[#F5F5F7]">{album.title}</h4>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleSaveAlbum(albumIdx)}
+                          disabled={savingAlbumIdx === albumIdx}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D9B36C] hover:bg-[#E4C382] text-[#000000] text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50 shrink-0"
+                        >
+                          <Save className="w-4 h-4" />
+                          <span>
+                            {savingAlbumIdx === albumIdx ? 'Saving...' : 'Save Album Changes'}
+                          </span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input
+                          type="text"
+                          value={album.title}
+                          onChange={(e) =>
+                            setDraftAlbums((prev) =>
+                              prev.map((a, i) =>
+                                i === albumIdx ? { ...a, title: e.target.value } : a
+                              )
+                            )
+                          }
+                          placeholder="Album Title"
+                          className="w-full px-4 py-2.5 rounded-xl bg-[#000000] border border-[#2C2C2E] text-xs text-[#F5F5F7] focus:outline-none focus:border-[#D9B36C]"
+                        />
+                        <input
+                          type="text"
+                          value={album.subtitle}
+                          onChange={(e) =>
+                            setDraftAlbums((prev) =>
+                              prev.map((a, i) =>
+                                i === albumIdx ? { ...a, subtitle: e.target.value } : a
+                              )
+                            )
+                          }
+                          placeholder="Album Subtitle"
+                          className="w-full px-4 py-2.5 rounded-xl bg-[#000000] border border-[#2C2C2E] text-xs text-[#F5F5F7] focus:outline-none focus:border-[#D9B36C]"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {(album.spreads || []).map((spreadUrl, spreadIdx) => (
+                          <div key={spreadIdx} className="space-y-3">
+                            <span className="block text-[10px] font-mono uppercase tracking-wider text-[#D9B36C]">
+                              Spread 0{spreadIdx + 1}
+                            </span>
+                            <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#000000] border border-[#2C2C2E]">
+                              <img
+                                src={spreadUrl}
+                                alt={`${album.title} spread ${spreadIdx + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <input
+                              type="text"
+                              value={spreadUrl}
+                              onChange={(e) =>
+                                setDraftAlbums((prev) =>
+                                  prev.map((a, i) =>
+                                    i === albumIdx
+                                      ? {
+                                          ...a,
+                                          spreads: a.spreads.map((s, si) =>
+                                            si === spreadIdx ? e.target.value : s
+                                          ),
+                                        }
+                                      : a
+                                  )
+                                )
+                              }
+                              placeholder="Paste spread image URL"
+                              className="w-full px-3 py-2 rounded-xl bg-[#000000] border border-[#2C2C2E] text-xs text-[#F5F5F7] focus:outline-none focus:border-[#D9B36C]"
+                            />
+                            <label className="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-dashed border-[#2C2C2E] hover:border-[#D9B36C] bg-[#000000] text-xs text-[#F5F5F7] cursor-pointer">
+                              <Upload className="w-3.5 h-3.5 text-[#D9B36C]" />
+                              <span>Upload Spread 0{spreadIdx + 1}</span>
+                              <input
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                className="hidden"
+                                onChange={(e) => {
+                                  if (e.target.files?.[0]) {
+                                    handleUpload(
+                                      `album-${albumIdx}-spread-${spreadIdx}`,
+                                      e.target.files[0],
+                                      'thumbnail'
+                                    );
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

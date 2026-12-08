@@ -3,7 +3,7 @@ import { isSessionValid, isSameOrigin } from './_lib/adminAuth.js';
 import { ensureResHelpers } from './_lib/resPolyfill.js';
 
 const SAFE_PATH_REGEX =
-  /^(portfolio-video-[1-9]\d*-(video|thumb)|transformation-(raw|graded)-thumb)\.(mp4|webm|mov|jpg|jpeg|png|webp)$/i;
+  /^(portfolio-video-[1-9]\d*-(video|thumb)|transformation-(raw|graded)-thumb|album-\d+-spread-\d+-thumb)\.(mp4|webm|mov|jpg|jpeg|png|webp)$/i;
 
 export default async function handler(req, res) {
   ensureResHelpers(res);
