@@ -5,6 +5,8 @@ import {
   deleteDraftSlot,
   updateDraftTransformation,
   updateDraftAlbum,
+  addDraftAlbum,
+  deleteDraftAlbum,
 } from './_lib/videoStore.js';
 import { ensureResHelpers } from './_lib/resPolyfill.js';
 
@@ -110,6 +112,40 @@ export default async function handler(req, res) {
       });
     }
 
+    // 3a. Add a new Album section
+    if (action === 'add-album') {
+      const { title, subtitle, description, spreads } = body;
+      if (Array.isArray(spreads) && spreads.some((u) => !isSafeMediaUrl(u))) {
+        return res.status(400).json({ error: 'Invalid album spread URL scheme.' });
+      }
+      const newAlbum = await addDraftAlbum({
+        title: sanitizeText(title, 120),
+        subtitle: sanitizeText(subtitle, 160),
+        description: sanitizeText(description, 500),
+        spreads: Array.isArray(spreads)
+          ? spreads.map((u) => String(u).trim()).filter(Boolean).slice(0, 20)
+          : [],
+      });
+      return res.status(200).json({
+        success: true,
+        message: 'New album section added to working draft.',
+        album: newAlbum,
+      });
+    }
+
+    // 3b. Delete an Album section
+    if (action === 'delete-album') {
+      const remaining = await deleteDraftAlbum(body.albumIndex);
+      if (remaining === null) {
+        return res.status(400).json({ error: 'Invalid albumIndex.' });
+      }
+      return res.status(200).json({
+        success: true,
+        message: 'Album section removed from working draft.',
+        albums: remaining,
+      });
+    }
+
     // 3. Update Album Design spreads & metadata
     if (action === 'update-album') {
       const { albumIndex, title, subtitle, description, spreads } = body;
@@ -121,7 +157,7 @@ export default async function handler(req, res) {
         subtitle: sanitizeText(subtitle, 160),
         description: sanitizeText(description, 500),
         spreads: Array.isArray(spreads)
-          ? spreads.map((u) => String(u).trim()).slice(0, 6)
+          ? spreads.map((u) => String(u).trim()).filter(Boolean).slice(0, 20)
           : undefined,
       });
       if (!updatedAlbum) {

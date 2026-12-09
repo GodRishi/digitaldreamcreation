@@ -169,14 +169,12 @@ function normalizeLoadedStore(loadedData) {
       draftTransformation: loadedData.draftTransformation || { ...INITIAL_TRANSFORMATION },
       publishedTransformation:
         loadedData.publishedTransformation || { ...INITIAL_TRANSFORMATION },
-      draftAlbums:
-        Array.isArray(loadedData.draftAlbums) && loadedData.draftAlbums.length > 0
-          ? loadedData.draftAlbums
-          : JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
-      publishedAlbums:
-        Array.isArray(loadedData.publishedAlbums) && loadedData.publishedAlbums.length > 0
-          ? loadedData.publishedAlbums
-          : JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
+      draftAlbums: Array.isArray(loadedData.draftAlbums)
+        ? loadedData.draftAlbums
+        : JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
+      publishedAlbums: Array.isArray(loadedData.publishedAlbums)
+        ? loadedData.publishedAlbums
+        : JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
     };
   }
   return null;
@@ -354,7 +352,11 @@ export async function updateDraftMedia(slotKey, newUrl, targetType = 'video') {
     const albumIdx = Number(albumMatch[1]);
     const spreadIdx = Number(albumMatch[2]);
     if (store.draftAlbums[albumIdx] && Array.isArray(store.draftAlbums[albumIdx].spreads)) {
-      store.draftAlbums[albumIdx].spreads[spreadIdx] = newUrl;
+      if (spreadIdx >= store.draftAlbums[albumIdx].spreads.length) {
+        store.draftAlbums[albumIdx].spreads.push(newUrl);
+      } else {
+        store.draftAlbums[albumIdx].spreads[spreadIdx] = newUrl;
+      }
       store.hasUnpublishedChanges = true;
       await persistStore(store);
       return { albumIndex: albumIdx, album: store.draftAlbums[albumIdx] };
@@ -417,6 +419,43 @@ export async function updateDraftTransformation(fields) {
   store.hasUnpublishedChanges = true;
   await persistStore(store);
   return store.draftTransformation;
+}
+
+export async function addDraftAlbum(fields = {}) {
+  const store = await loadStore();
+  const nextNum = store.draftAlbums.length + 1;
+  const newAlbum = {
+    id: `album-${Date.now()}`,
+    title: fields.title || `Custom Album Edition 0${nextNum}`,
+    subtitle: fields.subtitle || 'Lay-Flat Archival Photobook · Custom Spreads',
+    description:
+      fields.description ||
+      'Custom wedding photobook designed with balanced spread pacing and colour-calibrated archival printing.',
+    spreads: Array.isArray(fields.spreads) ? fields.spreads : [],
+    specs: Array.isArray(fields.specs)
+      ? fields.specs
+      : [
+          'Seamless Lay-Flat Spines',
+          'Archival Flush-Mount Paper',
+          'Custom Editorial Spread Layouts',
+        ],
+  };
+  store.draftAlbums.push(newAlbum);
+  store.hasUnpublishedChanges = true;
+  await persistStore(store);
+  return newAlbum;
+}
+
+export async function deleteDraftAlbum(albumIndex) {
+  const store = await loadStore();
+  const idx = Number(albumIndex);
+  if (!Number.isInteger(idx) || idx < 0 || idx >= store.draftAlbums.length) {
+    return null;
+  }
+  store.draftAlbums.splice(idx, 1);
+  store.hasUnpublishedChanges = true;
+  await persistStore(store);
+  return store.draftAlbums;
 }
 
 export async function updateDraftAlbum(albumIndex, fields) {

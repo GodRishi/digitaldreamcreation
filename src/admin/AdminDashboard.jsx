@@ -123,6 +123,8 @@ export default function AdminDashboard({ onLogout }) {
   const [savingSlot, setSavingSlot] = useState(null);
   const [deletingSlot, setDeletingSlot] = useState(null);
   const [addingVideo, setAddingVideo] = useState(false);
+  const [addingAlbum, setAddingAlbum] = useState(false);
+  const [deletingAlbumIdx, setDeletingAlbumIdx] = useState(null);
   const [savingTransformation, setSavingTransformation] = useState(false);
   const [savingAlbumIdx, setSavingAlbumIdx] = useState(null);
   const [toast, setToast] = useState(null);
@@ -147,7 +149,7 @@ export default function AdminDashboard({ onLogout }) {
         if (data.draftTransformation) {
           setTransformation(data.draftTransformation);
         }
-        if (Array.isArray(data.draftAlbums) && data.draftAlbums.length > 0) {
+        if (Array.isArray(data.draftAlbums)) {
           setDraftAlbums(data.draftAlbums);
         }
         setHasUnpublishedChanges(!!data.hasUnpublishedChanges);
@@ -330,6 +332,62 @@ export default function AdminDashboard({ onLogout }) {
       showToast('error', 'Network error saving Before & After.');
     } finally {
       setSavingTransformation(false);
+    }
+  };
+
+  const handleAddAlbumSection = async () => {
+    setAddingAlbum(true);
+    try {
+      const res = await fetch('/api/save-draft', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'add-album' }),
+      });
+      if (res.status === 401) {
+        onLogout();
+        return;
+      }
+      const data = await res.json();
+      if (res.ok && data.success && data.album) {
+        setDraftAlbums((prev) => [...prev, data.album]);
+        setHasUnpublishedChanges(true);
+        showToast('success', `Added "${data.album.title}" to draft.`);
+      } else {
+        showToast('error', data.error || 'Failed to add album section.');
+      }
+    } catch {
+      showToast('error', 'Network error adding album section.');
+    } finally {
+      setAddingAlbum(false);
+    }
+  };
+
+  const handleDeleteAlbumSection = async (albumIndex) => {
+    setDeletingAlbumIdx(albumIndex);
+    try {
+      const res = await fetch('/api/save-draft', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete-album', albumIndex }),
+      });
+      if (res.status === 401) {
+        onLogout();
+        return;
+      }
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.albums)) {
+        setDraftAlbums(data.albums);
+        setHasUnpublishedChanges(true);
+        showToast('success', 'Album section removed from draft.');
+      } else {
+        showToast('error', data.error || 'Failed to delete album section.');
+      }
+    } catch {
+      showToast('error', 'Network error deleting album section.');
+    } finally {
+      setDeletingAlbumIdx(null);
     }
   };
 
@@ -576,6 +634,18 @@ export default function AdminDashboard({ onLogout }) {
             >
               <Plus className="w-4 h-4" strokeWidth={1.5} />
               <span>{addingVideo ? 'Adding...' : 'Add new video'}</span>
+            </button>
+          )}
+
+          {activeTab === 'albums' && (
+            <button
+              type="button"
+              onClick={handleAddAlbumSection}
+              disabled={addingAlbum}
+              className="btn-cinema inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#D9B36C] text-[#D9B36C] hover:bg-[#D9B36C] hover:text-[#0A0A0B] text-xs font-medium cursor-pointer disabled:opacity-50"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              <span>{addingAlbum ? 'Adding...' : 'Add album section'}</span>
             </button>
           )}
         </div>
@@ -982,149 +1052,241 @@ export default function AdminDashboard({ onLogout }) {
             {/* TAB 3: ALBUM DESIGNS */}
             {activeTab === 'albums' && (
               <div className="space-y-8">
-                {draftAlbums.map((album, albumIdx) => (
-                  <div
-                    key={album.id || albumIdx}
-                    className="bg-[#111113] border border-[rgba(244,240,232,0.09)] rounded-2xl p-6 md:p-8 space-y-6"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[rgba(244,240,232,0.08)]">
-                      <div>
-                        <p className="font-mono-code text-xs text-[#D9B36C]">
-                          Album edition 0{albumIdx + 1}
-                        </p>
-                        <h2 className="font-display text-2xl text-[#F4F0E8]">{album.title}</h2>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleSaveAlbum(albumIdx)}
-                        disabled={savingAlbumIdx === albumIdx}
-                        className="btn-cinema inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#D9B36C] hover:bg-[#E4C382] text-[#0A0A0B] text-xs font-semibold cursor-pointer disabled:opacity-50"
-                      >
-                        <Save className="w-4 h-4" strokeWidth={1.5} />
-                        <span>
-                          {savingAlbumIdx === albumIdx ? 'Saving...' : 'Save album changes'}
-                        </span>
-                      </button>
+                {draftAlbums.length === 0 ? (
+                  <div className="bg-[#111113] border border-dashed border-[rgba(244,240,232,0.16)] rounded-2xl p-12 text-center space-y-4">
+                    <BookOpen className="w-8 h-8 text-[#D9B36C] mx-auto" strokeWidth={1.5} />
+                    <div className="space-y-1">
+                      <h2 className="font-display text-2xl text-[#F4F0E8]">
+                        No album sections configured
+                      </h2>
+                      <p className="text-xs text-[#898782]">
+                        The Album Designs section will be hidden on the live site until you add an album section.
+                      </p>
                     </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block font-mono-code text-xs text-[#898782] mb-1.5">
-                          Album title
-                        </label>
-                        <input
-                          type="text"
-                          value={album.title}
-                          onChange={(e) =>
-                            setDraftAlbums((prev) =>
-                              prev.map((a, i) =>
-                                i === albumIdx ? { ...a, title: e.target.value } : a
-                              )
-                            )
-                          }
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-sm text-[#F4F0E8] focus:outline-none focus:border-[#D9B36C]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block font-mono-code text-xs text-[#898782] mb-1.5">
-                          Subtitle
-                        </label>
-                        <input
-                          type="text"
-                          value={album.subtitle}
-                          onChange={(e) =>
-                            setDraftAlbums((prev) =>
-                              prev.map((a, i) =>
-                                i === albumIdx ? { ...a, subtitle: e.target.value } : a
-                              )
-                            )
-                          }
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-sm text-[#F4F0E8] focus:outline-none focus:border-[#D9B36C]"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block font-mono-code text-xs text-[#898782] mb-1.5">
-                        Description
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={album.description || ''}
-                        onChange={(e) =>
-                          setDraftAlbums((prev) =>
-                            prev.map((a, i) =>
-                              i === albumIdx ? { ...a, description: e.target.value } : a
-                            )
-                          )
-                        }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-sm text-[#F4F0E8] focus:outline-none focus:border-[#D9B36C] resize-none"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {(album.spreads || []).map((spreadUrl, spreadIdx) => {
-                        const spreadKey = `album-${albumIdx}-spread-${spreadIdx}`;
-                        const isUploading = uploadingState?.slotKey === spreadKey;
-                        return (
-                          <div key={spreadIdx} className="space-y-3">
-                            <span className="block font-mono-code text-xs text-[#D9B36C]">
-                              Spread 0{spreadIdx + 1}
-                            </span>
-                            <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.1)]">
-                              <img
-                                src={spreadUrl}
-                                alt={`${album.title} spread ${spreadIdx + 1}`}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                            {isUploading ? (
-                              <div className="p-2.5 rounded-xl bg-[#0A0A0B] border border-[#D9B36C]/40 font-mono-code text-xs text-[#D9B36C]">
-                                Uploading... {uploadProgress}%
-                              </div>
-                            ) : (
-                              <label className="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-dashed border-[rgba(244,240,232,0.18)] hover:border-[#D9B36C] bg-[#0A0A0B] text-xs text-[#F4F0E8] cursor-pointer">
-                                <Upload className="w-3.5 h-3.5 text-[#D9B36C]" strokeWidth={1.5} />
-                                <span>Upload Spread 0{spreadIdx + 1}</span>
-                                <input
-                                  type="file"
-                                  accept=".jpg,.jpeg,.png,.webp"
-                                  className="hidden"
-                                  onChange={(e) => {
-                                    if (e.target.files?.[0]) {
-                                      handleUpload(spreadKey, e.target.files[0], 'thumbnail');
-                                    }
-                                  }}
-                                />
-                              </label>
-                            )}
-                            <input
-                              type="text"
-                              value={spreadUrl}
-                              onChange={(e) =>
-                                setDraftAlbums((prev) =>
-                                  prev.map((a, i) =>
-                                    i === albumIdx
-                                      ? {
-                                          ...a,
-                                          spreads: a.spreads.map((s, si) =>
-                                            si === spreadIdx ? e.target.value : s
-                                          ),
-                                        }
-                                      : a
-                                  )
-                                )
-                              }
-                              placeholder="Or paste spread image URL"
-                              className="w-full px-3 py-2 rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-xs text-[#F4F0E8] focus:outline-none focus:border-[#D9B36C]"
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddAlbumSection}
+                      disabled={addingAlbum}
+                      className="btn-cinema inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#D9B36C] hover:bg-[#E4C382] text-[#0A0A0B] text-xs font-semibold cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" strokeWidth={1.5} />
+                      <span>Add album section</span>
+                    </button>
                   </div>
-                ))}
+                ) : (
+                  draftAlbums.map((album, albumIdx) => (
+                    <div
+                      key={album.id || albumIdx}
+                      className="bg-[#111113] border border-[rgba(244,240,232,0.09)] rounded-2xl p-6 md:p-8 space-y-6"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[rgba(244,240,232,0.08)]">
+                        <div>
+                          <p className="font-mono-code text-xs text-[#D9B36C]">
+                            Album edition 0{albumIdx + 1} · {(album.spreads || []).length} spreads
+                          </p>
+                          <h2 className="font-display text-2xl text-[#F4F0E8]">{album.title}</h2>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => handleSaveAlbum(albumIdx)}
+                            disabled={savingAlbumIdx === albumIdx}
+                            className="btn-cinema inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#D9B36C] hover:bg-[#E4C382] text-[#0A0A0B] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            <Save className="w-4 h-4" strokeWidth={1.5} />
+                            <span>
+                              {savingAlbumIdx === albumIdx ? 'Saving...' : 'Save album changes'}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAlbumSection(albumIdx)}
+                            disabled={deletingAlbumIdx === albumIdx}
+                            aria-label={`Delete ${album.title}`}
+                            className="w-9 h-9 rounded-lg border border-[rgba(244,240,232,0.12)] text-[#898782] hover:border-red-500/50 hover:text-red-400 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block font-mono-code text-xs text-[#898782] mb-1.5">
+                            Album title
+                          </label>
+                          <input
+                            type="text"
+                            value={album.title}
+                            onChange={(e) =>
+                              setDraftAlbums((prev) =>
+                                prev.map((a, i) =>
+                                  i === albumIdx ? { ...a, title: e.target.value } : a
+                                )
+                              )
+                            }
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-sm text-[#F4F0E8] focus:outline-none focus:border-[#D9B36C]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-mono-code text-xs text-[#898782] mb-1.5">
+                            Subtitle
+                          </label>
+                          <input
+                            type="text"
+                            value={album.subtitle}
+                            onChange={(e) =>
+                              setDraftAlbums((prev) =>
+                                prev.map((a, i) =>
+                                  i === albumIdx ? { ...a, subtitle: e.target.value } : a
+                                )
+                              )
+                            }
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-sm text-[#F4F0E8] focus:outline-none focus:border-[#D9B36C]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block font-mono-code text-xs text-[#898782] mb-1.5">
+                          Description
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={album.description || ''}
+                          onChange={(e) =>
+                            setDraftAlbums((prev) =>
+                              prev.map((a, i) =>
+                                i === albumIdx ? { ...a, description: e.target.value } : a
+                              )
+                            )
+                          }
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-sm text-[#F4F0E8] focus:outline-none focus:border-[#D9B36C] resize-none"
+                        />
+                      </div>
+
+                      {/* Spreads Header + Add Photo Button */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <span className="font-mono-code text-xs text-[#898782]">
+                          Spread photos ({(album.spreads || []).length})
+                        </span>
+                        <label className="btn-cinema inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#D9B36C] text-[#D9B36C] hover:bg-[#D9B36C] hover:text-[#0A0A0B] text-xs font-medium cursor-pointer">
+                          <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <span>Add spread photo</span>
+                          <input
+                            type="file"
+                            accept=".jpg,.jpeg,.png,.webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              if (e.target.files?.[0]) {
+                                const nextIdx = (album.spreads || []).length;
+                                handleUpload(
+                                  `album-${albumIdx}-spread-${nextIdx}`,
+                                  e.target.files[0],
+                                  'thumbnail'
+                                );
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+
+                      {(album.spreads || []).length === 0 ? (
+                        <div className="p-8 rounded-xl border border-dashed border-[rgba(244,240,232,0.14)] text-center font-mono-code text-xs text-[#898782]">
+                          No spread photos yet. Click &quot;Add spread photo&quot; above to upload one.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                          {(album.spreads || []).map((spreadUrl, spreadIdx) => {
+                            const spreadKey = `album-${albumIdx}-spread-${spreadIdx}`;
+                            const isUploading = uploadingState?.slotKey === spreadKey;
+                            return (
+                              <div key={spreadIdx} className="space-y-3">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-mono-code text-xs text-[#D9B36C]">
+                                    Spread 0{spreadIdx + 1}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setDraftAlbums((prev) =>
+                                        prev.map((a, i) =>
+                                          i === albumIdx
+                                            ? {
+                                                ...a,
+                                                spreads: a.spreads.filter(
+                                                  (_, si) => si !== spreadIdx
+                                                ),
+                                              }
+                                            : a
+                                        )
+                                      );
+                                      setHasUnpublishedChanges(true);
+                                    }}
+                                    aria-label={`Remove spread ${spreadIdx + 1}`}
+                                    className="text-xs text-[#898782] hover:text-red-400 inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                                    <span>Remove</span>
+                                  </button>
+                                </div>
+                                <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.1)]">
+                                  <img
+                                    src={spreadUrl}
+                                    alt={`${album.title} spread ${spreadIdx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                {isUploading ? (
+                                  <div className="p-2.5 rounded-xl bg-[#0A0A0B] border border-[#D9B36C]/40 font-mono-code text-xs text-[#D9B36C]">
+                                    Uploading... {uploadProgress}%
+                                  </div>
+                                ) : (
+                                  <label className="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-dashed border-[rgba(244,240,232,0.18)] hover:border-[#D9B36C] bg-[#0A0A0B] text-xs text-[#F4F0E8] cursor-pointer">
+                                    <Upload className="w-3.5 h-3.5 text-[#D9B36C]" strokeWidth={1.5} />
+                                    <span>Replace Spread 0{spreadIdx + 1}</span>
+                                    <input
+                                      type="file"
+                                      accept=".jpg,.jpeg,.png,.webp"
+                                      className="hidden"
+                                      onChange={(e) => {
+                                        if (e.target.files?.[0]) {
+                                          handleUpload(spreadKey, e.target.files[0], 'thumbnail');
+                                        }
+                                      }}
+                                    />
+                                  </label>
+                                )}
+                                <input
+                                  type="text"
+                                  value={spreadUrl}
+                                  onChange={(e) =>
+                                    setDraftAlbums((prev) =>
+                                      prev.map((a, i) =>
+                                        i === albumIdx
+                                          ? {
+                                              ...a,
+                                              spreads: a.spreads.map((s, si) =>
+                                                si === spreadIdx ? e.target.value : s
+                                              ),
+                                            }
+                                          : a
+                                      )
+                                    )
+                                  }
+                                  placeholder="Or paste spread image URL"
+                                  className="w-full px-3 py-2 rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-xs text-[#F4F0E8] focus:outline-none focus:border-[#D9B36C]"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
               </div>
             )}
           </>

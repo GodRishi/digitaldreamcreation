@@ -16,7 +16,7 @@ export default function AlbumDesignsSection() {
   const reducedMotion = useReducedMotion();
 
   const activeAlbum = albums[selectedAlbumIdx] ?? albums[0];
-  const activeSpread = activeAlbum.spreads[selectedSpreadIdx] ?? activeAlbum.spreads[0];
+  const activeSpread = activeAlbum?.spreads?.[selectedSpreadIdx] ?? activeAlbum?.spreads?.[0] ?? '';
 
   useEffect(() => {
     const fetchAlbums = async () => {
@@ -24,7 +24,7 @@ export default function AlbumDesignsSection() {
         const res = await fetch('/api/videos');
         if (!res.ok) return;
         const data = await res.json();
-        if (Array.isArray(data.albums) && data.albums.length > 0) {
+        if (Array.isArray(data.albums)) {
           setAlbums(data.albums);
         }
       } catch {
@@ -73,6 +73,10 @@ export default function AlbumDesignsSection() {
     setSelectedSpreadIdx(0);
   };
 
+  if (albums.length === 0 || !activeAlbum) {
+    return null;
+  }
+
   return (
     <section
       id="albums"
@@ -103,49 +107,62 @@ export default function AlbumDesignsSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start album-reveal">
           {/* Left: Spread Viewer & Thumbnails */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="relative aspect-[16/10] w-full overflow-hidden surface-charcoal">
-              <img
-                key={`${activeAlbum.id}-${selectedSpreadIdx}`}
-                src={activeSpread}
-                alt={`${activeAlbum.title} — Spread 0${selectedSpreadIdx + 1}`}
-                decoding="async"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/75 via-transparent to-transparent pointer-events-none" />
-              <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between font-mono-code text-xs text-[#F4F0E8]">
-                <span className="inline-flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-[#D9B36C]" strokeWidth={1.5} />
-                  <span>Spread 0{selectedSpreadIdx + 1}</span>
-                </span>
-                <span className="text-[#D9B36C]">{activeAlbum.subtitle}</span>
-              </div>
+            <div className="relative aspect-[16/10] w-full overflow-hidden surface-charcoal flex items-center justify-center">
+              {activeSpread ? (
+                <>
+                  <img
+                    key={`${activeAlbum.id}-${selectedSpreadIdx}`}
+                    src={activeSpread}
+                    alt={`${activeAlbum.title} — Spread 0${selectedSpreadIdx + 1}`}
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/75 via-transparent to-transparent pointer-events-none" />
+                  <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between font-mono-code text-xs text-[#F4F0E8]">
+                    <span className="inline-flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-[#D9B36C]" strokeWidth={1.5} />
+                      <span>Spread 0{selectedSpreadIdx + 1}</span>
+                    </span>
+                    <span className="text-[#D9B36C]">{activeAlbum.subtitle}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center p-8 space-y-2">
+                  <BookOpen className="w-6 h-6 text-[#D9B36C] mx-auto" strokeWidth={1.5} />
+                  <p className="font-mono-code text-xs text-[#898782]">
+                    No spreads uploaded for this edition yet
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Spread Thumbnails */}
-            <div className="grid grid-cols-3 gap-4">
-              {activeAlbum.spreads.map((spreadUrl, idx) => {
-                const isSelected = idx === selectedSpreadIdx;
-                return (
-                  <button
-                    key={spreadUrl}
-                    type="button"
-                    onClick={() => setSelectedSpreadIdx(idx)}
-                    aria-label={`View spread ${idx + 1} of ${activeAlbum.title}`}
-                    className={`relative aspect-[16/10] overflow-hidden border transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'border-[#D9B36C]'
-                        : 'border-[rgba(244,240,232,0.1)] opacity-65 hover:opacity-100'
-                    }`}
-                  >
-                    <img
-                      src={spreadUrl}
-                      alt={`${activeAlbum.title} spread thumbnail ${idx + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                );
-              })}
-            </div>
+            {activeAlbum.spreads.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                {activeAlbum.spreads.map((spreadUrl, idx) => {
+                  const isSelected = idx === selectedSpreadIdx;
+                  return (
+                    <button
+                      key={`${spreadUrl}-${idx}`}
+                      type="button"
+                      onClick={() => setSelectedSpreadIdx(idx)}
+                      aria-label={`View spread ${idx + 1} of ${activeAlbum.title}`}
+                      className={`relative aspect-[16/10] overflow-hidden border transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-[#D9B36C]'
+                          : 'border-[rgba(244,240,232,0.1)] opacity-65 hover:opacity-100'
+                      }`}
+                    >
+                      <img
+                        src={spreadUrl}
+                        alt={`${activeAlbum.title} spread thumbnail ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Right: Edition Selector & Specifications */}
