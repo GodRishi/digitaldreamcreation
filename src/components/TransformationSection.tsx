@@ -3,48 +3,17 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MoveHorizontal } from 'lucide-react';
 import { TRANSFORMATION_STAGES } from '../data/studioData';
-import type { TransformationConfig } from '../types/studio';
+import { useSiteData } from '../context/SiteDataContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
-
-const DEFAULT_TRANSFORMATION: TransformationConfig = {
-  rawImageUrl: '/assets/frames/frame-072.webp',
-  gradedImageUrl: '/assets/frames/frame-072.webp',
-  rawLabel: 'RAW LOG ORIGINAL',
-  gradedLabel: 'FINAL FILMIC GRADE',
-  caption: '24.00 FPS · 10-BIT 4:2:2',
-};
 
 export default function TransformationSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const [splitPercent, setSplitPercent] = useState(52);
   const [activeStage, setActiveStage] = useState(0);
-  const [config, setConfig] = useState<TransformationConfig>(DEFAULT_TRANSFORMATION);
+  const { transformation: config } = useSiteData();
   const reducedMotion = useReducedMotion();
-
-  useEffect(() => {
-    const fetchTransformation = async () => {
-      try {
-        const res = await fetch('/api/videos');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.transformation) {
-          setConfig({
-            rawImageUrl: data.transformation.rawImageUrl || DEFAULT_TRANSFORMATION.rawImageUrl,
-            gradedImageUrl:
-              data.transformation.gradedImageUrl || DEFAULT_TRANSFORMATION.gradedImageUrl,
-            rawLabel: data.transformation.rawLabel || DEFAULT_TRANSFORMATION.rawLabel,
-            gradedLabel: data.transformation.gradedLabel || DEFAULT_TRANSFORMATION.gradedLabel,
-            caption: data.transformation.caption || DEFAULT_TRANSFORMATION.caption,
-          });
-        }
-      } catch {
-        // Silent fallback to default frame
-      }
-    };
-    fetchTransformation();
-  }, []);
 
   useEffect(() => {
     if (reducedMotion) return;

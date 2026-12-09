@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Mail, MapPin, Phone, Send, Check, Copy } from 'lucide-react';
-import { STUDIO_INFO } from '../data/studioData';
+import { useSiteData } from '../context/SiteDataContext';
 
 export default function ContactSection() {
+  const { settings } = useSiteData();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -37,7 +38,7 @@ export default function ContactSection() {
     .filter(Boolean)
     .join('\n');
 
-  const mailtoHref = `mailto:${STUDIO_INFO.email}?subject=${encodeURIComponent(
+  const mailtoHref = `mailto:${settings.email}?subject=${encodeURIComponent(
     `Project Enquiry — ${formData.projectType} (${formData.name || 'Studio'})`
   )}&body=${encodeURIComponent(composedBrief)}`;
 
@@ -88,10 +89,10 @@ export default function ContactSection() {
                     Direct Email
                   </p>
                   <a
-                    href={`mailto:${STUDIO_INFO.email}`}
+                    href={`mailto:${settings.email}`}
                     className="text-sm text-[#F4F0E8] hover:text-[#D9B36C] transition-colors mt-1 block break-all"
                   >
-                    {STUDIO_INFO.email}
+                    {settings.email}
                   </a>
                 </div>
               </div>
@@ -103,18 +104,18 @@ export default function ContactSection() {
                     Phone &amp; WhatsApp
                   </p>
                   <a
-                    href="tel:+916291645907"
+                    href={`tel:${settings.phone.replace(/[^+\d]/g, '')}`}
                     className="text-sm text-[#F4F0E8] hover:text-[#D9B36C] transition-colors block"
                   >
-                    Phone: {STUDIO_INFO.phone}
+                    Phone: {settings.phone}
                   </a>
                   <a
-                    href="https://wa.me/919339316872"
+                    href={`https://wa.me/${settings.whatsapp.replace(/[^\d]/g, '')}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm text-[#F4F0E8] hover:text-[#D9B36C] transition-colors block"
                   >
-                    WhatsApp: {STUDIO_INFO.whatsapp}
+                    WhatsApp: {settings.whatsapp}
                   </a>
                 </div>
               </div>
@@ -125,7 +126,7 @@ export default function ContactSection() {
                   <p className="font-mono-code text-xs uppercase tracking-[0.1em] text-[#898782]">
                     Editing Studio
                   </p>
-                  <p className="text-sm text-[#F4F0E8] mt-1">{STUDIO_INFO.location}</p>
+                  <p className="text-sm text-[#F4F0E8] mt-1">{settings.location}</p>
                 </div>
               </div>
             </div>
@@ -147,7 +148,7 @@ export default function ContactSection() {
                     Send your enquiry directly
                   </h3>
                   <p className="text-sm text-[#898782] font-light">
-                    Your project brief is formatted below. Open your email client to send it to {STUDIO_INFO.email}, or copy the brief to share via WhatsApp.
+                    Your project brief is formatted below. Open your email client to send it to {settings.email}, or copy the brief to share via WhatsApp.
                   </p>
                 </div>
 

@@ -2,14 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { BookOpen, Check, ArrowRight } from 'lucide-react';
-import { ALBUM_DESIGNS } from '../data/studioData';
-import type { AlbumDesign } from '../types/studio';
+import { useSiteData } from '../context/SiteDataContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function AlbumDesignsSection() {
-  const [albums, setAlbums] = useState<AlbumDesign[]>(ALBUM_DESIGNS);
+  const { albums } = useSiteData();
   const [selectedAlbumIdx, setSelectedAlbumIdx] = useState(0);
   const [selectedSpreadIdx, setSelectedSpreadIdx] = useState(0);
   const sectionRef = useRef<HTMLElement>(null);
@@ -17,22 +16,6 @@ export default function AlbumDesignsSection() {
 
   const activeAlbum = albums[selectedAlbumIdx] ?? albums[0];
   const activeSpread = activeAlbum?.spreads?.[selectedSpreadIdx] ?? activeAlbum?.spreads?.[0] ?? '';
-
-  useEffect(() => {
-    const fetchAlbums = async () => {
-      try {
-        const res = await fetch('/api/videos');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data.albums)) {
-          setAlbums(data.albums);
-        }
-      } catch {
-        // Silent fallback to ALBUM_DESIGNS
-      }
-    };
-    fetchAlbums();
-  }, []);
 
   useEffect(() => {
     // Preload all album spread images for instant switching

@@ -18,7 +18,7 @@ const ALLOWED_VIDEO_EXT = ['.mp4', '.webm', '.mov'];
 const ALLOWED_IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.webp'];
 
 const SLOT_KEY_REGEX =
-  /^(portfolio-video-[1-9]\d*|transformation-(raw|graded)|album-\d+-spread-\d+)$/;
+  /^(portfolio-video-[1-9]\d*|transformation-(raw|graded)|album-\d+-spread-\d+|editor-portrait)$/;
 
 function matchesMagicBytes(buf, targetType, ext) {
   if (!buf || buf.length < 12) return false;

@@ -4,6 +4,13 @@ import { put, list } from '@vercel/blob';
 
 const MANIFEST_BLOB_PATH = 'studio-manifest.json';
 
+const INITIAL_CATEGORIES = [
+  'Weddings',
+  'Engagements',
+  'Rice Ceremony',
+  'Birthday Celebrations',
+];
+
 const INITIAL_VIDEO_SLOTS = [
   {
     slotKey: 'portfolio-video-1',
@@ -133,6 +140,147 @@ const INITIAL_ALBUMS = [
   },
 ];
 
+const INITIAL_SITE_SETTINGS = {
+  brandName: 'Digital Dream Creation',
+  editorName: 'Rishav Saha',
+  role: 'Founder & Lead Film Editor',
+  location: 'Durganagar, Kolkata, West Bengal',
+  experienceYears: '2+ Years',
+  filmsEdited: '50+',
+  email: 'saharishav.1940@gmail.com',
+  phone: '+91 62916 45907',
+  whatsapp: '+91 93393 16872',
+  editorImageUrl: '/assets/images/editor-rishav.jpg',
+  heroEyebrow: 'Wedding film editing studio',
+  heroTagline: 'Post-production only · 2K mastering',
+  heroHeadlineLine1: 'Every moment deserves',
+  heroHeadlineLine2: 'to become a',
+  heroAccentWord: 'masterpiece',
+  heroSubheadline:
+    'We transform your supplied wedding footage into cinematic stories through thoughtful editing, refined colour grading, and immersive sound design.',
+  editorQuote:
+    '“Every cut, colour grade, and sound transition is shaped by hand so the finished film carries genuine emotional weight.”',
+  editorBio:
+    'Operating from Durganagar, Kolkata, West Bengal, Rishav Saha is a solo, self-taught film editor with 2+ Years of dedicated post-production experience and 50+ edited films delivered. Every timeline is crafted directly without outsourcing, ensuring consistent visual quality for wedding studios and independent filmmakers.',
+  services: [
+    {
+      id: 'highlight-films',
+      index: '01',
+      title: 'Cinematic Highlight Films',
+      summary:
+        'Narrative-driven 4 to 8 minute highlight films shaped around emotion, rhythm, and visual continuity.',
+      clientProvides: 'Multi-cam raw wedding footage, ceremony audio, and music preferences.',
+      studioDelivers:
+        '2K colour-graded master film, clean dialogue sync, and licensed soundtrack pacing.',
+      value: 'Turns hours of unedited coverage into a shareable signature film for your studio.',
+    },
+    {
+      id: 'full-feature',
+      index: '02',
+      title: 'Full Wedding Feature Edits',
+      summary:
+        'Chronological and atmospheric long-form edits preserving every ceremony, vow, and family toast with editorial restraint.',
+      clientProvides: 'Full-day camera cards or proxy media with event timeline notes.',
+      studioDelivers: 'Complete multi-chapter feature film with balanced pacing and cohesive colour.',
+      value: 'Gives couples a complete archival film without sacrificing narrative flow.',
+    },
+    {
+      id: 'colour-grading',
+      index: '03',
+      title: 'Colour Grading & Look Development',
+      summary:
+        'Camera-matched colour pipelines tailored for Indian skin tones, vibrant bridal textiles, and low-light receptions.',
+      clientProvides: 'Log, RAW, or Rec.709 camera originals across Sony, Canon, or RED profiles.',
+      studioDelivers:
+        'Consistent scene-to-scene colour harmony with filmic contrast and skin protection.',
+      value: 'Unifies mixed camera bodies into one unmistakable cinematic look.',
+    },
+    {
+      id: 'story-structuring',
+      index: '04',
+      title: 'Storytelling & Film Structuring',
+      summary:
+        'Thoughtful timeline architecture that weaves ceremonies, glances, and speeches into an emotional arc.',
+      clientProvides: 'Raw clips, vows, speeches, and creative brief.',
+      studioDelivers:
+        'Structured narrative cut with intentional openings, builds, and quiet resolutions.',
+      value: 'Elevates raw event coverage into storytelling that holds viewer attention.',
+    },
+    {
+      id: 'social-edits',
+      index: '05',
+      title: 'Social Media & Teaser Edits',
+      summary:
+        'Vertical and widescreen teasers paced for modern release cycles without losing filmic dignity.',
+      clientProvides: 'Highlight selects or full wedding footage.',
+      studioDelivers: '60 to 90 second teaser cuts formatted for reels and studio showcases.',
+      value: 'Helps filmmakers deliver fast previews while the full feature is in post-production.',
+    },
+  ],
+  processSteps: [
+    {
+      number: '01',
+      title: 'Project Enquiry',
+      description:
+        'Share your project scope, footage volume, deliverable format, and target timeline through our enquiry brief.',
+    },
+    {
+      number: '02',
+      title: 'Footage & Brief Received',
+      description:
+        'Upload raw camera originals or smart proxies via your preferred cloud transfer alongside music and style notes.',
+    },
+    {
+      number: '03',
+      title: 'Story Planning & Editing',
+      description:
+        'Rishav personally builds the narrative assembly, cut rhythm, audio sync, and bespoke colour grade.',
+    },
+    {
+      number: '04',
+      title: 'Review & Revisions',
+      description:
+        'Inspect the private screening link and share timecoded notes so every detail aligns with your studio vision.',
+    },
+    {
+      number: '05',
+      title: 'Final Master Delivery',
+      description:
+        'Receive your final colour-graded 2K deliverables and optional social teasers ready for client presentation.',
+    },
+  ],
+  faqs: [
+    {
+      q: 'Do you offer wedding film editing only, or on-location filming as well?',
+      a: 'Digital Dream Creation is exclusively an editing and post-production studio. We do not travel to events to film; instead, we partner with wedding filmmakers, photographers, and studios to edit their supplied footage into finished cinematic films.',
+    },
+    {
+      q: 'What footage and files should clients provide?',
+      a: 'You can provide camera originals, ProRes/DNxHD proxies, ceremony audio recordings, and any preferred music tracks or style references along with a brief timeline of the event.',
+    },
+    {
+      q: 'What editing services are available?',
+      a: 'We craft Cinematic Highlight Films, Full Wedding Features, Engagement & Pre-Wedding edits, Rice Ceremony & Birthday Celebration films, Colour Grading, and Social Media Teasers.',
+    },
+    {
+      q: 'How does the editing process work?',
+      a: 'Once you submit an enquiry and share your footage via cloud transfer, we align on the story direction, build the full edit and colour grade, share a private review link for your feedback, and deliver the final 2K masters.',
+    },
+    {
+      q: 'How are revisions handled?',
+      a: 'Every project includes a structured review stage using timecoded feedback so pacing tweaks, clip swaps, or colour refinements are handled smoothly before final export.',
+    },
+    {
+      q: 'What file formats do you accept and deliver?',
+      a: 'We accept all major camera formats (Sony XAVC/S-Log, Canon C-Log/RAW, RED, Blackmagic, Panasonic, DJI) and deliver calibrated H.264/H.265 2K masters or ProRes files upon request.',
+    },
+    {
+      q: 'How can studios or independent creators start a project?',
+      a: 'Use the project enquiry form below with your footage details and expected deliverables, or reach out directly via email to schedule your edit slot.',
+    },
+  ],
+};
+
 const LOCAL_MANIFEST = path.join(process.cwd(), 'public', 'uploads', 'manifest.json');
 const TMP_MANIFEST = path.join('/tmp', 'manifest.json');
 
@@ -140,10 +288,14 @@ function defaultStore() {
   return {
     draft: JSON.parse(JSON.stringify(INITIAL_VIDEO_SLOTS)),
     published: JSON.parse(JSON.stringify(INITIAL_VIDEO_SLOTS)),
+    draftCategories: [...INITIAL_CATEGORIES],
+    publishedCategories: [...INITIAL_CATEGORIES],
     draftTransformation: { ...INITIAL_TRANSFORMATION },
     publishedTransformation: { ...INITIAL_TRANSFORMATION },
     draftAlbums: JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
     publishedAlbums: JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
+    draftSettings: JSON.parse(JSON.stringify(INITIAL_SITE_SETTINGS)),
+    publishedSettings: JSON.parse(JSON.stringify(INITIAL_SITE_SETTINGS)),
     publishedAt: new Date().toISOString(),
     hasUnpublishedChanges: false,
   };
@@ -152,20 +304,18 @@ function defaultStore() {
 function normalizeLoadedStore(loadedData) {
   if (!loadedData) return null;
   if (Array.isArray(loadedData)) {
-    return {
-      draft: loadedData,
-      published: loadedData,
-      draftTransformation: { ...INITIAL_TRANSFORMATION },
-      publishedTransformation: { ...INITIAL_TRANSFORMATION },
-      draftAlbums: JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
-      publishedAlbums: JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
-      publishedAt: new Date().toISOString(),
-      hasUnpublishedChanges: false,
-    };
+    const def = defaultStore();
+    return { ...def, draft: loadedData, published: loadedData };
   }
   if (loadedData.draft && loadedData.published) {
     return {
       ...loadedData,
+      draftCategories: Array.isArray(loadedData.draftCategories)
+        ? loadedData.draftCategories
+        : [...INITIAL_CATEGORIES],
+      publishedCategories: Array.isArray(loadedData.publishedCategories)
+        ? loadedData.publishedCategories
+        : [...INITIAL_CATEGORIES],
       draftTransformation: loadedData.draftTransformation || { ...INITIAL_TRANSFORMATION },
       publishedTransformation:
         loadedData.publishedTransformation || { ...INITIAL_TRANSFORMATION },
@@ -175,6 +325,14 @@ function normalizeLoadedStore(loadedData) {
       publishedAlbums: Array.isArray(loadedData.publishedAlbums)
         ? loadedData.publishedAlbums
         : JSON.parse(JSON.stringify(INITIAL_ALBUMS)),
+      draftSettings: {
+        ...JSON.parse(JSON.stringify(INITIAL_SITE_SETTINGS)),
+        ...(loadedData.draftSettings || {}),
+      },
+      publishedSettings: {
+        ...JSON.parse(JSON.stringify(INITIAL_SITE_SETTINGS)),
+        ...(loadedData.publishedSettings || {}),
+      },
     };
   }
   return null;
@@ -266,10 +424,14 @@ export async function getVideoSlots(mode = 'public') {
     return {
       draftSlots: store.draft,
       publishedSlots: store.published,
+      draftCategories: store.draftCategories,
+      publishedCategories: store.publishedCategories,
       draftTransformation: store.draftTransformation,
       publishedTransformation: store.publishedTransformation,
       draftAlbums: store.draftAlbums,
       publishedAlbums: store.publishedAlbums,
+      draftSettings: store.draftSettings,
+      publishedSettings: store.publishedSettings,
       hasUnpublishedChanges: store.hasUnpublishedChanges,
       publishedAt: store.publishedAt,
     };
@@ -277,9 +439,37 @@ export async function getVideoSlots(mode = 'public') {
 
   return {
     slots: store.published,
+    categories: store.publishedCategories,
     transformation: store.publishedTransformation,
     albums: store.publishedAlbums,
+    siteSettings: store.publishedSettings,
   };
+}
+
+export async function updateDraftCategories(categories) {
+  const store = await loadStore();
+  const cleaned = Array.from(
+    new Set(
+      (Array.isArray(categories) ? categories : [])
+        .map((c) => String(c).trim())
+        .filter((c) => c && c.toLowerCase() !== 'all')
+    )
+  ).slice(0, 20);
+  store.draftCategories = cleaned;
+  store.hasUnpublishedChanges = true;
+  await persistStore(store);
+  return store.draftCategories;
+}
+
+export async function updateDraftSettings(settingsPatch) {
+  const store = await loadStore();
+  store.draftSettings = {
+    ...store.draftSettings,
+    ...settingsPatch,
+  };
+  store.hasUnpublishedChanges = true;
+  await persistStore(store);
+  return store.draftSettings;
 }
 
 export async function addDraftSlot(fields = {}) {
@@ -294,10 +484,11 @@ export async function addDraftSlot(fields = {}) {
   }
 
   const nextSlotKey = `portfolio-video-${maxNum + 1}`;
+  const defaultCat = store.draftCategories[0] || 'Weddings';
   const newSlot = {
     slotKey: nextSlotKey,
     title: fields.title || `New Film #${maxNum + 1}`,
-    category: fields.category || 'Weddings',
+    category: fields.category || defaultCat,
     location: fields.location || 'Kolkata',
     duration: fields.duration || '04:00',
     year: fields.year || String(new Date().getFullYear()),
@@ -332,6 +523,13 @@ export async function deleteDraftSlot(slotKey) {
 
 export async function updateDraftMedia(slotKey, newUrl, targetType = 'video') {
   const store = await loadStore();
+
+  if (slotKey === 'editor-portrait') {
+    store.draftSettings.editorImageUrl = newUrl;
+    store.hasUnpublishedChanges = true;
+    await persistStore(store);
+    return { editorImageUrl: newUrl };
+  }
 
   if (slotKey === 'transformation-raw') {
     store.draftTransformation.rawImageUrl = newUrl;
@@ -482,8 +680,10 @@ export async function updateDraftAlbum(albumIndex, fields) {
 export async function publishDraftToLive() {
   const store = await loadStore();
   store.published = JSON.parse(JSON.stringify(store.draft));
+  store.publishedCategories = [...store.draftCategories];
   store.publishedTransformation = JSON.parse(JSON.stringify(store.draftTransformation));
   store.publishedAlbums = JSON.parse(JSON.stringify(store.draftAlbums));
+  store.publishedSettings = JSON.parse(JSON.stringify(store.draftSettings));
   store.publishedAt = new Date().toISOString();
   store.hasUnpublishedChanges = false;
   await persistStore(store);
@@ -491,8 +691,10 @@ export async function publishDraftToLive() {
   return {
     success: true,
     publishedSlots: store.published,
+    publishedCategories: store.publishedCategories,
     publishedTransformation: store.publishedTransformation,
     publishedAlbums: store.publishedAlbums,
+    publishedSettings: store.publishedSettings,
     publishedAt: store.publishedAt,
   };
 }

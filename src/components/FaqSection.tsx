@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Plus, Minus } from 'lucide-react';
-import { FAQ_ITEMS } from '../data/studioData';
+import { useSiteData } from '../context/SiteDataContext';
 
 export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number>(0);
+  const { settings } = useSiteData();
+  const faqItems = settings.faqs;
 
   return (
     <section
@@ -26,7 +28,7 @@ export default function FaqSection() {
 
         {/* Right Accordion */}
         <div className="lg:col-span-7 border-t border-[rgba(244,240,232,0.09)]">
-          {FAQ_ITEMS.map((item, idx) => {
+          {faqItems.map((item, idx) => {
             const isOpen = openIndex === idx;
             const panelId = `faq-panel-${idx}`;
             const btnId = `faq-btn-${idx}`;

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Play, X, Clock, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { INITIAL_FILMS, FILM_CATEGORIES } from '../data/studioData';
+import { useSiteData } from '../context/SiteDataContext';
 import type { FilmWork } from '../types/studio';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
@@ -20,7 +20,7 @@ function toPlayableEmbedUrl(url: string): string {
 }
 
 export default function SelectedWorks() {
-  const [films, setFilms] = useState<FilmWork[]>(INITIAL_FILMS);
+  const { films, categories } = useSiteData();
   const [activeTab, setActiveTab] = useState<string>('All');
   const [activeModalFilm, setActiveModalFilm] = useState<FilmWork | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -36,38 +36,6 @@ export default function SelectedWorks() {
       }
     });
   }, [films]);
-
-  useEffect(() => {
-    const fetchPublishedVideos = async () => {
-      try {
-        const res = await fetch('/api/videos');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.slots && data.slots.length > 0) {
-          setFilms(
-            data.slots.map((slot: any, idx: number) => {
-              const fallback = INITIAL_FILMS.find((f) => f.slotKey === slot.slotKey);
-              return {
-                id: fallback?.id ?? idx + 1,
-                slotKey: slot.slotKey,
-                title: slot.title || fallback?.title || 'Untitled Film',
-                category: slot.category || fallback?.category || 'Weddings',
-                location: slot.location || fallback?.location || 'Kolkata',
-                duration: slot.duration || fallback?.duration || '04:00',
-                year: slot.year || fallback?.year || '2024',
-                tagline: slot.tagline || fallback?.tagline || '',
-                videoUrl: slot.videoUrl || fallback?.videoUrl || '',
-                thumbnail: slot.thumbnailUrl || fallback?.thumbnail || '',
-              };
-            })
-          );
-        }
-      } catch {
-        // Silent fallback to curated studio dataset
-      }
-    };
-    fetchPublishedVideos();
-  }, []);
 
   useEffect(() => {
     if (!activeModalFilm) return;
@@ -136,7 +104,7 @@ export default function SelectedWorks() {
             aria-label="Filter films by category"
             className="flex flex-wrap items-center gap-2"
           >
-            {FILM_CATEGORIES.map((tab) => (
+            {categories.map((tab) => (
               <button
                 key={tab}
                 type="button"

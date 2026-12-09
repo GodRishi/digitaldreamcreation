@@ -14,10 +14,14 @@ import {
   BookOpen,
   ExternalLink,
   MoveHorizontal,
+  X,
+  Zap,
+  LayoutTemplate,
 } from 'lucide-react';
 import { INITIAL_FILMS, FILM_CATEGORIES, ALBUM_DESIGNS } from '../data/studioData';
+import SiteContentEditor from './SiteContentEditor';
 
-const EDITABLE_CATEGORIES = FILM_CATEGORIES.filter((c) => c !== 'All');
+const DEFAULT_CATEGORIES = FILM_CATEGORIES.filter((c) => c !== 'All');
 
 const FALLBACK_SLOTS = INITIAL_FILMS.map((f) => ({
   slotKey: f.slotKey,
@@ -102,8 +106,13 @@ async function prepareImageForUpload(file) {
 
 export default function AdminDashboard({ onLogout }) {
   const [activeTab, setActiveTab] = useState('videos');
+  const [instantLive, setInstantLive] = useState(true);
   const [draftSlots, setDraftSlots] = useState(FALLBACK_SLOTS);
+  const [draftCategories, setDraftCategories] = useState(DEFAULT_CATEGORIES);
+  const [newCategoryName, setNewCategoryName] = useState('');
   const [draftAlbums, setDraftAlbums] = useState(ALBUM_DESIGNS);
+  const [draftSettings, setDraftSettings] = useState(null);
+  const [savingSettings, setSavingSettings] = useState(false);
   const [transformation, setTransformation] = useState({
     rawImageUrl: '/assets/frames/frame-072.webp',
     gradedImageUrl: '/assets/frames/frame-072.webp',
@@ -146,11 +155,17 @@ export default function AdminDashboard({ onLogout }) {
         if (Array.isArray(data.draftSlots) && data.draftSlots.length > 0) {
           setDraftSlots(data.draftSlots);
         }
+        if (Array.isArray(data.draftCategories)) {
+          setDraftCategories(data.draftCategories);
+        }
         if (data.draftTransformation) {
           setTransformation(data.draftTransformation);
         }
         if (Array.isArray(data.draftAlbums)) {
           setDraftAlbums(data.draftAlbums);
+        }
+        if (data.draftSettings) {
+          setDraftSettings(data.draftSettings);
         }
         setHasUnpublishedChanges(!!data.hasUnpublishedChanges);
         setPublishedAt(data.publishedAt || null);
@@ -171,6 +186,101 @@ export default function AdminDashboard({ onLogout }) {
       await fetch('/api/logout', { method: 'POST', credentials: 'include' });
     } catch {}
     onLogout();
+  };
+
+  const publishNowIfInstant = async (successMsg) => {
+    if (!instantLive) {
+      setHasUnpublishedChanges(true);
+      showToast('success', `${successMsg} (Saved to draft)`);
+      return;
+    }
+    try {
+      const pubRes = await fetch('/api/publish', { method: 'POST', credentials: 'include' });
+      if (pubRes.ok) {
+        const pubData = await pubRes.json();
+        setHasUnpublishedChanges(false);
+        setPublishedAt(pubData.publishedAt);
+        showToast('success', `${successMsg} Live on website now!`);
+      } else {
+        setHasUnpublishedChanges(true);
+        showToast('success', `${successMsg} (Click Publish to go live)`);
+      }
+    } catch {
+      setHasUnpublishedChanges(true);
+      showToast('success', `${successMsg} (Saved to draft)`);
+    }
+  };
+
+  const handleSaveCategories = async (nextCategories) => {
+    try {
+      const res = await fetch('/api/save-draft', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'update-categories', categories: nextCategories }),
+      });
+      if (res.status === 401) {
+        onLogout();
+        return;
+      }
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setDraftCategories(data.categories);
+        await publishNowIfInstant('Categories updated.');
+      } else {
+        showToast('error', data.error || 'Failed to update categories.');
+      }
+    } catch {
+      showToast('error', 'Network error updating categories.');
+    }
+  };
+
+  const handleAddCategory = async (e) => {
+    e.preventDefault();
+    const trimmed = newCategoryName.trim();
+    if (!trimmed || trimmed.toLowerCase() === 'all') return;
+    if (draftCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+      showToast('error', 'Category already exists.');
+      return;
+    }
+    setNewCategoryName('');
+    await handleSaveCategories([...draftCategories, trimmed]);
+  };
+
+  const handleRemoveCategory = async (catToRemove) => {
+    if (draftCategories.length <= 1) {
+      showToast('error', 'At least one category must remain.');
+      return;
+    }
+    await handleSaveCategories(draftCategories.filter((c) => c !== catToRemove));
+  };
+
+  const handleSaveSiteSettings = async () => {
+    if (!draftSettings) return;
+    setSavingSettings(true);
+    try {
+      const res = await fetch('/api/save-draft', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'update-settings', settings: draftSettings }),
+      });
+      if (res.status === 401) {
+        onLogout();
+        return;
+      }
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.settings) setDraftSettings(data.settings);
+        await publishNowIfInstant('Site content saved.');
+      } else {
+        showToast('error', data.error || 'Failed to save site content.');
+      }
+    } catch {
+      showToast('error', 'Network error saving site content.');
+    } finally {
+      setSavingSettings(false);
+    }
   };
 
   const handlePublishToLive = async () => {
@@ -235,8 +345,7 @@ export default function AdminDashboard({ onLogout }) {
       }
       const data = await res.json();
       if (res.ok && data.success) {
-        setHasUnpublishedChanges(true);
-        showToast('success', `"${slot.title || slot.slotKey}" saved to draft.`);
+        await publishNowIfInstant(`"${slot.title || slot.slotKey}" saved.`);
       } else {
         showToast('error', data.error || 'Failed to save video slot.');
       }
@@ -263,8 +372,7 @@ export default function AdminDashboard({ onLogout }) {
       const data = await res.json();
       if (res.ok && data.success && data.slot) {
         setDraftSlots((prev) => [...prev, data.slot]);
-        setHasUnpublishedChanges(true);
-        showToast('success', `Added ${data.slot.slotKey} to draft.`);
+        await publishNowIfInstant(`Added ${data.slot.slotKey}.`);
       } else {
         showToast('error', data.error || 'Failed to add video slot.');
       }
@@ -295,8 +403,7 @@ export default function AdminDashboard({ onLogout }) {
       const data = await res.json();
       if (res.ok && data.success && Array.isArray(data.slots)) {
         setDraftSlots(data.slots);
-        setHasUnpublishedChanges(true);
-        showToast('success', 'Video slot removed from draft.');
+        await publishNowIfInstant('Video slot removed.');
       } else {
         showToast('error', data.error || 'Failed to remove video slot.');
       }
@@ -323,8 +430,7 @@ export default function AdminDashboard({ onLogout }) {
       const data = await res.json();
       if (res.ok && data.success) {
         if (data.transformation) setTransformation(data.transformation);
-        setHasUnpublishedChanges(true);
-        showToast('success', 'Before & After section saved to draft.');
+        await publishNowIfInstant('Before & After updated.');
       } else {
         showToast('error', data.error || 'Failed to save Before & After.');
       }
@@ -351,8 +457,7 @@ export default function AdminDashboard({ onLogout }) {
       const data = await res.json();
       if (res.ok && data.success && data.album) {
         setDraftAlbums((prev) => [...prev, data.album]);
-        setHasUnpublishedChanges(true);
-        showToast('success', `Added "${data.album.title}" to draft.`);
+        await publishNowIfInstant(`Added "${data.album.title}".`);
       } else {
         showToast('error', data.error || 'Failed to add album section.');
       }
@@ -379,8 +484,7 @@ export default function AdminDashboard({ onLogout }) {
       const data = await res.json();
       if (res.ok && data.success && Array.isArray(data.albums)) {
         setDraftAlbums(data.albums);
-        setHasUnpublishedChanges(true);
-        showToast('success', 'Album section removed from draft.');
+        await publishNowIfInstant('Album section removed.');
       } else {
         showToast('error', data.error || 'Failed to delete album section.');
       }
@@ -415,8 +519,7 @@ export default function AdminDashboard({ onLogout }) {
       }
       const data = await res.json();
       if (res.ok && data.success) {
-        setHasUnpublishedChanges(true);
-        showToast('success', `"${album.title}" saved to draft.`);
+        await publishNowIfInstant(`"${album.title}" saved.`);
       } else {
         showToast('error', data.error || 'Failed to save album.');
       }
@@ -470,7 +573,7 @@ export default function AdminDashboard({ onLogout }) {
       }
     };
 
-    xhr.onload = () => {
+    xhr.onload = async () => {
       setUploadingState(null);
       setUploadProgress(0);
       if (xhr.status === 401) {
@@ -480,7 +583,13 @@ export default function AdminDashboard({ onLogout }) {
       try {
         const res = JSON.parse(xhr.responseText);
         if (xhr.status === 200 && res.success) {
-          if (slotKey === 'transformation-raw' || slotKey === 'transformation-graded') {
+          if (slotKey === 'editor-portrait') {
+            if (res.slot?.editorImageUrl) {
+              setDraftSettings((prev) =>
+                prev ? { ...prev, editorImageUrl: res.slot.editorImageUrl } : prev
+              );
+            }
+          } else if (slotKey === 'transformation-raw' || slotKey === 'transformation-graded') {
             if (res.slot) setTransformation(res.slot);
           } else if (slotKey.startsWith('album-') && res.slot?.album) {
             setDraftAlbums((prev) =>
@@ -491,8 +600,7 @@ export default function AdminDashboard({ onLogout }) {
               prev.map((s) => (s.slotKey === slotKey ? { ...s, ...res.slot } : s))
             );
           }
-          setHasUnpublishedChanges(true);
-          showToast('success', 'Uploaded to draft! Click "Publish to live site" when ready.');
+          await publishNowIfInstant('Photo uploaded.');
         } else {
           showToast('error', res.error || 'Upload failed.');
         }
@@ -534,6 +642,19 @@ export default function AdminDashboard({ onLogout }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setInstantLive((prev) => !prev)}
+              className={`px-3.5 py-2 rounded-lg border font-mono-code text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                instantLive
+                  ? 'bg-[#D9B36C]/15 border-[#D9B36C]/50 text-[#D9B36C]'
+                  : 'bg-[#111113] border-[rgba(244,240,232,0.14)] text-[#898782]'
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Instant Live: {instantLive ? 'ON' : 'OFF'}</span>
+            </button>
+
             {hasUnpublishedChanges ? (
               <span className="px-3.5 py-2 rounded-lg bg-[#D9B36C]/15 border border-[#D9B36C]/40 text-[#D9B36C] font-mono-code text-xs flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[#D9B36C]" />
@@ -604,6 +725,7 @@ export default function AdminDashboard({ onLogout }) {
               { id: 'videos', label: `Screening Room (${draftSlots.length})`, icon: Film },
               { id: 'transformation', label: 'Before & After Grade', icon: SlidersHorizontal },
               { id: 'albums', label: `Album Designs (${draftAlbums.length})`, icon: BookOpen },
+              { id: 'site', label: 'Site & Content', icon: LayoutTemplate },
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -657,9 +779,60 @@ export default function AdminDashboard({ onLogout }) {
           </div>
         ) : (
           <>
-            {/* TAB 1: SCREENING ROOM VIDEOS */}
+            {/* TAB 1: SCREENING ROOM VIDEOS + CATEGORIES */}
             {activeTab === 'videos' && (
               <div className="space-y-8">
+                {/* Category Manager */}
+                <div className="bg-[#111113] border border-[rgba(244,240,232,0.09)] rounded-2xl p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <p className="font-mono-code text-xs text-[#D9B36C]">
+                        Portfolio categories
+                      </p>
+                      <p className="text-xs text-[#898782]">
+                        Add or remove filter categories shown on the Screening Room section.
+                      </p>
+                    </div>
+                    <form onSubmit={handleAddCategory} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        placeholder="New category name..."
+                        className="px-3.5 py-2 rounded-lg bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-xs text-[#F4F0E8] focus:outline-none focus:border-[#D9B36C]"
+                      />
+                      <button
+                        type="submit"
+                        className="btn-cinema inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D9B36C] hover:bg-[#E4C382] text-[#0A0A0B] text-xs font-semibold cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <span>Add</span>
+                      </button>
+                    </form>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {draftCategories.map((cat) => (
+                      <span
+                        key={cat}
+                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-xs text-[#F4F0E8]"
+                      >
+                        <span>{cat}</span>
+                        {draftCategories.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCategory(cat)}
+                            aria-label={`Remove category ${cat}`}
+                            className="text-[#898782] hover:text-red-400 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
                 {draftSlots.map((slot, idx) => {
                   const isUploadingThumb =
                     uploadingState?.slotKey === slot.slotKey &&
@@ -796,7 +969,7 @@ export default function AdminDashboard({ onLogout }) {
                                 }
                                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0A0B] border border-[rgba(244,240,232,0.12)] text-sm text-[#F4F0E8] focus:outline-none focus:border-[#D9B36C]"
                               >
-                                {EDITABLE_CATEGORIES.map((cat) => (
+                                {draftCategories.map((cat) => (
                                   <option key={cat} value={cat}>
                                     {cat}
                                   </option>
@@ -1288,6 +1461,18 @@ export default function AdminDashboard({ onLogout }) {
                   ))
                 )}
               </div>
+            )}
+            {/* TAB 4: SITE & CONTENT */}
+            {activeTab === 'site' && (
+              <SiteContentEditor
+                settings={draftSettings}
+                setSettings={setDraftSettings}
+                onSave={handleSaveSiteSettings}
+                saving={savingSettings}
+                onUploadEditorPhoto={(file) => handleUpload('editor-portrait', file, 'thumbnail')}
+                uploadingEditorPhoto={uploadingState?.slotKey === 'editor-portrait'}
+                uploadProgress={uploadProgress}
+              />
             )}
           </>
         )}

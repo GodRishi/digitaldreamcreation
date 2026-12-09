@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, ArrowRight } from 'lucide-react';
-import { SERVICES } from '../data/studioData';
+import { useSiteData } from '../context/SiteDataContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -11,6 +11,8 @@ gsap.registerPlugin(ScrollTrigger);
 const CINEMA_EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function ServicesSection() {
+  const { settings } = useSiteData();
+  const services = settings.services;
   const [openIndex, setOpenIndex] = useState<number>(0);
   const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
@@ -79,7 +81,7 @@ export default function ServicesSection() {
 
         {/* Full-Width Interactive Editorial Rows */}
         <div className="services-list-container border-t border-[rgba(244,240,232,0.09)]">
-          {SERVICES.map((service, idx) => {
+          {services.map((service, idx) => {
             const isOpen = openIndex === idx;
             return (
               <div

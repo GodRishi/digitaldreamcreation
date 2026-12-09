@@ -2,13 +2,15 @@ import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MapPin } from 'lucide-react';
-import { PHILOSOPHY_PILLARS, STUDIO_INFO } from '../data/studioData';
+import { PHILOSOPHY_PILLARS } from '../data/studioData';
+import { useSiteData } from '../context/SiteDataContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function PhilosophyAndAbout() {
   const sectionRef = useRef<HTMLElement>(null);
+  const { settings } = useSiteData();
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -44,22 +46,22 @@ export default function PhilosophyAndAbout() {
         <div className="lg:col-span-5 about-reveal space-y-6">
           <div className="relative aspect-[4/5] overflow-hidden bg-[#0A0A0B] border border-[rgba(244,240,232,0.1)]">
             <img
-              src="/assets/images/editor-rishav.jpg"
-              alt={`${STUDIO_INFO.editorName} — ${STUDIO_INFO.role}`}
+              src={settings.editorImageUrl}
+              alt={`${settings.editorName} — ${settings.role}`}
               loading="lazy"
               className="w-full h-full object-cover object-[68%_25%]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-transparent to-transparent opacity-85" />
             <div className="absolute bottom-6 left-6 right-6 space-y-1">
               <p className="font-display text-3xl text-[#F4F0E8]">
-                {STUDIO_INFO.editorName}
+                {settings.editorName}
               </p>
               <p className="font-mono-code text-xs uppercase tracking-[0.12em] text-[#D9B36C]">
-                {STUDIO_INFO.role}
+                {settings.role}
               </p>
               <p className="text-xs text-[#898782] pt-1 inline-flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-[#D9B36C]" strokeWidth={1.5} />
-                <span>{STUDIO_INFO.location}</span>
+                <span>{settings.location}</span>
               </p>
             </div>
           </div>
@@ -67,13 +69,13 @@ export default function PhilosophyAndAbout() {
           <div className="grid grid-cols-3 gap-4 surface-charcoal p-6">
             <div>
               <p className="font-display text-3xl text-[#D9B36C]">
-                {STUDIO_INFO.filmsEdited}
+                {settings.filmsEdited}
               </p>
               <p className="text-xs text-[#898782] mt-1">Films Edited</p>
             </div>
             <div>
               <p className="font-display text-3xl text-[#F4F0E8]">
-                {STUDIO_INFO.experienceYears}
+                {settings.experienceYears}
               </p>
               <p className="text-xs text-[#898782] mt-1">Focused Craft</p>
             </div>
@@ -95,10 +97,10 @@ export default function PhilosophyAndAbout() {
               <span className="text-[#D9B36C]">the details</span>
             </h2>
             <blockquote className="font-display text-2xl sm:text-3xl text-[#F4F0E8]/90 leading-snug border-l-2 border-[#D9B36C] pl-6 py-1">
-              “Every cut, colour grade, and sound transition is shaped by hand so the finished film carries genuine emotional weight.”
+              {settings.editorQuote}
             </blockquote>
             <p className="text-base text-[#898782] font-light leading-relaxed">
-              Operating from {STUDIO_INFO.location}, {STUDIO_INFO.editorName} is a solo, self-taught film editor with {STUDIO_INFO.experienceYears} of dedicated post-production experience and {STUDIO_INFO.filmsEdited} edited films delivered. Every timeline is crafted directly without outsourcing, ensuring consistent visual quality for wedding studios and independent filmmakers.
+              {settings.editorBio}
             </p>
           </div>
 

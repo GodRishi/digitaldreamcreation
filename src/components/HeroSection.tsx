@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Play, ArrowRight } from 'lucide-react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { STUDIO_INFO } from '../data/studioData';
+import { useSiteData } from '../context/SiteDataContext';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -13,6 +13,7 @@ export default function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const scrollProgressRef = useRef(0);
   const reducedMotion = useReducedMotion();
+  const { settings } = useSiteData();
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -82,21 +83,22 @@ export default function HeroSection() {
 
       {/* Top Cinema Letterbox Hairline */}
       <div className="relative z-10 max-w-[1440px] w-full mx-auto flex items-center justify-between text-xs font-mono-code text-[#898782] pt-2">
-        <span className="text-[#D9B36C]">Wedding film editing studio</span>
-        <span className="hidden sm:inline">Post-production only · 2K mastering</span>
+        <span className="text-[#D9B36C]">{settings.heroEyebrow}</span>
+        <span className="hidden sm:inline">{settings.heroTagline}</span>
       </div>
 
       {/* Center Theatrical Title Sequence */}
       <div className="relative z-10 max-w-5xl mx-auto text-center my-auto py-12 md:py-16 space-y-8">
         <h1 className="font-display text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] leading-[1.02] tracking-[-0.02em] text-[#F4F0E8]">
-          <span className="hero-title-line block">Every moment deserves</span>
+          <span className="hero-title-line block">{settings.heroHeadlineLine1}</span>
           <span className="hero-title-line block">
-            to become a <span className="text-[#D9B36C]">masterpiece</span>
+            {settings.heroHeadlineLine2}{' '}
+            <span className="text-[#D9B36C]">{settings.heroAccentWord}</span>
           </span>
         </h1>
 
         <p className="hero-meta-reveal text-base sm:text-lg text-[#F4F0E8]/75 max-w-2xl mx-auto leading-relaxed font-light">
-          We transform your supplied wedding footage into cinematic stories through thoughtful editing, refined colour grading, and immersive sound design.
+          {settings.heroSubheadline}
         </p>
 
         <div className="hero-meta-reveal flex flex-wrap items-center justify-center gap-4 pt-2">
@@ -123,13 +125,13 @@ export default function HeroSection() {
         <div className="hero-meta-reveal flex flex-wrap items-center gap-8 sm:gap-12">
           <div>
             <p className="font-mono-code text-base text-[#F4F0E8]">
-              {STUDIO_INFO.filmsEdited}
+              {settings.filmsEdited}
             </p>
             <p className="text-xs text-[#898782]">Films edited</p>
           </div>
           <div>
             <p className="font-mono-code text-base text-[#F4F0E8]">
-              {STUDIO_INFO.experienceYears}
+              {settings.experienceYears}
             </p>
             <p className="text-xs text-[#898782]">Post-production craft</p>
           </div>

@@ -3,6 +3,8 @@ import {
   updateDraftText,
   addDraftSlot,
   deleteDraftSlot,
+  updateDraftCategories,
+  updateDraftSettings,
   updateDraftTransformation,
   updateDraftAlbum,
   addDraftAlbum,
@@ -52,7 +54,82 @@ export default async function handler(req, res) {
     const body = req.body || {};
     const { action } = body;
 
-    // 1. Add a new portfolio video slot
+    // 1. Update Portfolio Categories
+    if (action === 'update-categories') {
+      const updated = await updateDraftCategories(body.categories);
+      return res.status(200).json({
+        success: true,
+        message: 'Categories updated.',
+        categories: updated,
+      });
+    }
+
+    // 2. Update Site Settings (Hero, Contacts, Editor Bio, Services, Process, FAQs)
+    if (action === 'update-settings') {
+      const s = body.settings || {};
+      if (!isSafeMediaUrl(s.editorImageUrl)) {
+        return res.status(400).json({ error: 'Invalid editor image URL.' });
+      }
+      const patch = {};
+      const textFields = [
+        ['brandName', 100],
+        ['editorName', 100],
+        ['role', 120],
+        ['location', 160],
+        ['experienceYears', 40],
+        ['filmsEdited', 40],
+        ['email', 160],
+        ['phone', 40],
+        ['whatsapp', 40],
+        ['heroEyebrow', 120],
+        ['heroTagline', 120],
+        ['heroHeadlineLine1', 120],
+        ['heroHeadlineLine2', 120],
+        ['heroAccentWord', 60],
+        ['heroSubheadline', 400],
+        ['editorQuote', 400],
+        ['editorBio', 800],
+      ];
+      for (const [key, max] of textFields) {
+        if (s[key] !== undefined) patch[key] = sanitizeText(s[key], max);
+      }
+      if (s.editorImageUrl !== undefined) {
+        patch.editorImageUrl = String(s.editorImageUrl).trim();
+      }
+      if (Array.isArray(s.services)) {
+        patch.services = s.services.slice(0, 12).map((item, idx) => ({
+          id: sanitizeText(item.id, 60) || `service-${idx + 1}`,
+          index: String(idx + 1).padStart(2, '0'),
+          title: sanitizeText(item.title, 120) || 'Service',
+          summary: sanitizeText(item.summary, 400) || '',
+          clientProvides: sanitizeText(item.clientProvides, 300) || '',
+          studioDelivers: sanitizeText(item.studioDelivers, 300) || '',
+          value: sanitizeText(item.value, 300) || '',
+        }));
+      }
+      if (Array.isArray(s.processSteps)) {
+        patch.processSteps = s.processSteps.slice(0, 10).map((step, idx) => ({
+          number: String(idx + 1).padStart(2, '0'),
+          title: sanitizeText(step.title, 120) || 'Step',
+          description: sanitizeText(step.description, 400) || '',
+        }));
+      }
+      if (Array.isArray(s.faqs)) {
+        patch.faqs = s.faqs.slice(0, 20).map((faq) => ({
+          q: sanitizeText(faq.q, 240) || '',
+          a: sanitizeText(faq.a, 800) || '',
+        }));
+      }
+
+      const updatedSettings = await updateDraftSettings(patch);
+      return res.status(200).json({
+        success: true,
+        message: 'Site settings updated.',
+        settings: updatedSettings,
+      });
+    }
+
+    // 3. Add a new portfolio video slot
     if (action === 'add') {
       const { title, category, location, duration, year, tagline, videoUrl, thumbnailUrl } = body;
       if (!isSafeMediaUrl(videoUrl) || !isSafeMediaUrl(thumbnailUrl)) {
@@ -70,12 +147,12 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({
         success: true,
-        message: 'New video slot added to working draft.',
+        message: 'New video slot added.',
         slot: newSlot,
       });
     }
 
-    // 1b. Delete a portfolio video slot
+    // 4. Delete a portfolio video slot
     if (action === 'delete') {
       const { slotKey } = body;
       if (!slotKey || !SLOT_KEY_REGEX.test(slotKey)) {
@@ -87,12 +164,12 @@ export default async function handler(req, res) {
       }
       return res.status(200).json({
         success: true,
-        message: 'Video slot removed from working draft.',
+        message: 'Video slot removed.',
         slots: remaining,
       });
     }
 
-    // 2. Update Before & After Transformation section
+    // 5. Update Before & After Transformation section
     if (action === 'update-transformation') {
       const { rawImageUrl, gradedImageUrl, rawLabel, gradedLabel, caption } = body;
       if (!isSafeMediaUrl(rawImageUrl) || !isSafeMediaUrl(gradedImageUrl)) {
@@ -107,12 +184,12 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({
         success: true,
-        message: 'Before & After section saved to working draft.',
+        message: 'Before & After section updated.',
         transformation: updated,
       });
     }
 
-    // 3a. Add a new Album section
+    // 6a. Add a new Album section
     if (action === 'add-album') {
       const { title, subtitle, description, spreads } = body;
       if (Array.isArray(spreads) && spreads.some((u) => !isSafeMediaUrl(u))) {
@@ -128,12 +205,12 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({
         success: true,
-        message: 'New album section added to working draft.',
+        message: 'New album section added.',
         album: newAlbum,
       });
     }
 
-    // 3b. Delete an Album section
+    // 6b. Delete an Album section
     if (action === 'delete-album') {
       const remaining = await deleteDraftAlbum(body.albumIndex);
       if (remaining === null) {
@@ -141,12 +218,12 @@ export default async function handler(req, res) {
       }
       return res.status(200).json({
         success: true,
-        message: 'Album section removed from working draft.',
+        message: 'Album section removed.',
         albums: remaining,
       });
     }
 
-    // 3. Update Album Design spreads & metadata
+    // 6c. Update Album Design spreads & metadata
     if (action === 'update-album') {
       const { albumIndex, title, subtitle, description, spreads } = body;
       if (Array.isArray(spreads) && spreads.some((u) => !isSafeMediaUrl(u))) {
@@ -165,12 +242,12 @@ export default async function handler(req, res) {
       }
       return res.status(200).json({
         success: true,
-        message: 'Album design saved to working draft.',
+        message: 'Album design updated.',
         album: updatedAlbum,
       });
     }
 
-    // 4. Update existing video slot metadata
+    // 7. Update existing video slot metadata
     const {
       slotKey,
       title,
@@ -204,7 +281,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      message: 'Slot metadata saved to working draft.',
+      message: 'Video slot updated.',
       slot: updatedSlot,
     });
   } catch (err) {

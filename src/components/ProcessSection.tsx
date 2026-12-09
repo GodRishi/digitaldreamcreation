@@ -1,13 +1,15 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { PROCESS_STEPS } from '../data/studioData';
+import { useSiteData } from '../context/SiteDataContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function ProcessSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const { settings } = useSiteData();
+  const steps = settings.processSteps;
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -66,7 +68,7 @@ export default function ProcessSection() {
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-            {PROCESS_STEPS.map((step) => (
+            {steps.map((step) => (
               <div
                 key={step.number}
                 className="process-card surface-stage p-6 sm:p-7 flex flex-col justify-between space-y-6 relative"

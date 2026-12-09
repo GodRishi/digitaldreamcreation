@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
+import { SiteDataProvider } from './context/SiteDataContext';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import StudioIntroduction from './components/StudioIntroduction';
@@ -45,30 +46,32 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0A0B] text-[#F4F0E8] relative">
-      {/* Subtle 2px Top Scroll Progress Indicator */}
-      <div
-        aria-hidden="true"
-        className="fixed top-0 left-0 h-[2px] bg-[#D9B36C] z-50 pointer-events-none origin-left"
-        style={{ width: `${scrollProgress * 100}%` }}
-      />
+    <SiteDataProvider>
+      <div className="min-h-screen bg-[#0A0A0B] text-[#F4F0E8] relative">
+        {/* Subtle 2px Top Scroll Progress Indicator */}
+        <div
+          aria-hidden="true"
+          className="fixed top-0 left-0 h-[2px] bg-[#D9B36C] z-50 pointer-events-none origin-left"
+          style={{ width: `${scrollProgress * 100}%` }}
+        />
 
-      <Navbar />
+        <Navbar />
 
-      <main>
-        <HeroSection />
-        <StudioIntroduction />
-        <SelectedWorks />
-        <AlbumDesignsSection />
-        <ServicesSection />
-        <TransformationSection />
-        <ProcessSection />
-        <PhilosophyAndAbout />
-        <FaqSection />
-        <ContactSection />
-      </main>
+        <main>
+          <HeroSection />
+          <StudioIntroduction />
+          <SelectedWorks />
+          <AlbumDesignsSection />
+          <ServicesSection />
+          <TransformationSection />
+          <ProcessSection />
+          <PhilosophyAndAbout />
+          <FaqSection />
+          <ContactSection />
+        </main>
 
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </SiteDataProvider>
   );
 }
